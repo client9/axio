@@ -4,7 +4,7 @@ Axio exhaustively enumerates small primitive recursive functions and observes th
 
 The [research roadmap](docs/ROADMAP.md) connects function discovery to [equation discovery](docs/experiment-03.md), proofs, abstraction and guided search.
 
-**Status:** Experiments 01–05 are complete, including 04b. [Experiment 06](docs/experiment-06.md) ran suite A, which was [uninformative](docs/experiment-06-results.md): a stop check failed before any proof search. Suite B is sealed. [Version 2](docs/experiment-06-v2.md) is frozen. It has no published results yet.
+**Status:** Experiments 01–05 are complete, including 04b. [Experiment 06](docs/experiment-06.md) ran suite A, which was [uninformative](docs/experiment-06-results.md): a stop check failed before any proof search. Suite B is sealed. [Version 2](docs/experiment-06-v2.md) ended suite A as [inconclusive](docs/experiment-06-v2-results.md) because the shared proof stage ran out of budget.
 
 The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04`, `--bin experiment05`, `--bin experiment06` or `--bin experiment06v2`. Plain `cargo run` defaults to Experiment 01.
 
@@ -16,7 +16,7 @@ From the repository root with stable Rust, Cargo and rustfmt installed, run
 sh scripts/reproduce.sh
 ```
 
-The script checks formatting, runs all tests offline, reproduces Experiments 01–05 including 04b and Experiment 06 suite A twice, replays the proofs, compares the files and checks baseline counts and observer independence. It uses a fresh ignored `run-repro.XXXXXX/` directory each time. Under the printed `first/` path, open `run-02/discoveries.md` and `run-03/main/discoveries.md`. The `repeat/` tree holds the comparison run.
+The script checks formatting, runs all tests offline, reproduces Experiments 01–05 including 04b and suite A of both Experiment 06 versions twice, replays the proofs, compares the files and checks baseline counts and observer independence. It uses a fresh ignored `run-repro.XXXXXX/` directory each time. Under the printed `first/` path, open `run-02/discoveries.md` and `run-03/main/discoveries.md`. The `repeat/` tree holds the comparison run.
 
 For individual runs below, change an output name if it already exists. Experiments 01–03 run independently. Experiment 04 uses a completed Experiment 03 directory. Experiment 05 uses the frozen Experiment 04 archive. The sections below follow that order, so the commands work from top to bottom in a clean checkout.
 

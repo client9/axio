@@ -26,7 +26,9 @@ run_suite() {
     cargo run --locked --release --offline --bin experiment05 -- --replay "$dest/run-04" "$dest/run-05"
     cargo run --locked --release --offline --bin experiment06 -- suite-a "$dest/run-05" "$dest/run-06a"
     cargo run --locked --release --offline --bin experiment06 -- --replay suite-a "$dest/run-05" "$dest/run-06a"
-    for run in run-small run-middle run-default run-02-baseline run-02 run-03 run-03/pilot run-03/main run-06a
+    cargo run --locked --release --offline --bin experiment06v2 -- suite-a "$dest/run-05" "$dest/run-06v2a"
+    cargo run --locked --release --offline --bin experiment06v2 -- --replay suite-a "$dest/run-05" "$dest/run-06v2a"
+    for run in run-small run-middle run-default run-02-baseline run-02 run-03 run-03/pilot run-03/main run-06a run-06v2a
     do
         if [ ! -f "$dest/$run/COMPLETE" ]; then
             printf 'Missing completion marker in %s/%s\n' "$dest" "$run" >&2
@@ -98,6 +100,12 @@ check_rows run-06a/pool.tsv 42206
 check_rows run-06a/checks.tsv 14
 awk -F '\t' '$4 == "false" { n++; name = $1 } END { exit !(n == 1 && name == "overlap_schedule-ordered") }' "$root/first/run-06a/checks.tsv"
 grep -q "^verdict	uninformative$" "$root/first/run-06a/decision.tsv"
+
+# Version 2 ended in the shared stage, before any comparison between arms.
+check_rows run-06v2a/shared/events.tsv 4639
+check_rows run-06v2a/theorems.tsv 3916
+grep -q "^verdict	inconclusive$" "$root/first/run-06v2a/decision.tsv"
+awk -F '\t' 'NR > 1 && $4 != "true" { exit 1 }' "$root/first/run-06v2a/checks.tsv"
 
 # Independently vary the observer material and all sample-derived term columns.
 mkdir "$root/stripped"

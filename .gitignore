@@ -25,3 +25,4 @@ rustc-ice-*.txt
 
 # Experiment output directories
 /run-*/
+/run-*-check.tsv
