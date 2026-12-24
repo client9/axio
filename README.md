@@ -4,9 +4,9 @@ Axio exhaustively enumerates small primitive recursive functions and observes th
 
 The [research roadmap](docs/ROADMAP.md) connects function discovery to [equation discovery](docs/experiment-03.md), proofs, abstraction and guided search.
 
-**Status:** Experiments 01–05 are complete, including 04b. [Experiment 06](docs/experiment-06.md) has a draft protocol and has not been implemented or run.
+**Status:** Experiments 01–05 are complete, including 04b. [Experiment 06](docs/experiment-06.md) is implemented, calibrated on the old operations and frozen. It has no published results yet.
 
-The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04` or `--bin experiment05`. Plain `cargo run` defaults to Experiment 01.
+The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04`, `--bin experiment05` or `--bin experiment06`. Plain `cargo run` defaults to Experiment 01.
 
 ## Reproduce all completed experiments
 
