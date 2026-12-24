@@ -14,12 +14,12 @@ printf 'Writing results to %s\n' "$root"
 run_suite() {
     dest=$1
     mkdir "$dest"
-    cargo run --locked --release --offline -- --sample-max 1 --out "$dest/run-small"
-    cargo run --locked --release --offline -- --sample-max 2 --out "$dest/run-middle"
-    cargo run --locked --release --offline -- --out "$dest/run-default"
-    cargo run --locked --release --offline -- --max-cost 10 --out "$dest/run-02-baseline"
-    cargo run --locked --release --offline --example experiment02 -- "$dest/run-02"
-    cargo run --locked --release --offline --example experiment03 -- "$dest/run-03"
+    cargo run --locked --release --offline --bin experiment01 -- --sample-max 1 --out "$dest/run-small"
+    cargo run --locked --release --offline --bin experiment01 -- --sample-max 2 --out "$dest/run-middle"
+    cargo run --locked --release --offline --bin experiment01 -- --out "$dest/run-default"
+    cargo run --locked --release --offline --bin experiment01 -- --max-cost 10 --out "$dest/run-02-baseline"
+    cargo run --locked --release --offline --bin experiment02 -- "$dest/run-02"
+    cargo run --locked --release --offline --bin experiment03 -- "$dest/run-03"
     for run in run-small run-middle run-default run-02-baseline run-02 run-03 run-03/pilot run-03/main
     do
         if [ ! -f "$dest/$run/COMPLETE" ]; then

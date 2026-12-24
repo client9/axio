@@ -4,7 +4,7 @@
 
 **Axio generated conjectures for commutativity and associativity of both addition and multiplication.** In the eight-operation run, the shortlists included additive associativity and multiplicative commutativity. They missed the other two. That distinction matters for the next experiment. A proof search that sees only a shortlist cannot use a lemma that never reached it.
 
-The generator received three variables, zero, successor and the operations chosen by Experiment 02. It received no equation templates. A separate [observer](../examples/experiment03/observer.rs) identified the familiar laws after the rankings and proof queue were written. None of the finite tests establishes a theorem.
+The generator received three variables, zero, successor and the operations chosen by Experiment 02. It received no equation templates. A separate [observer](../experiments/experiment03/observer.rs) identified the familiar laws after the rankings and proof queue were written. None of the finite tests establishes a theorem.
 
 ## Read or reproduce the search
 
@@ -12,8 +12,8 @@ Open `run-03/main/discoveries.md` for a readable index of candidates, counterexa
 
 ```sh
 cargo test --offline --all-targets
-cargo run --release --offline --example experiment03 -- run-03
-cargo run --release --offline --example experiment03 -- run-03-repeat
+cargo run --release --offline --bin experiment03 -- run-03
+cargo run --release --offline --bin experiment03 -- run-03-repeat
 diff -r run-03 run-03-repeat
 ```
 
@@ -80,9 +80,9 @@ The observer separately checked all seven examples through 5. Those checks never
 ## Replay a counterexample
 
 ```sh
-cargo run --release --offline --example experiment03 -- --pair main 49 1
-cargo run --release --offline --example experiment03 -- --pair main 1 6493
-cargo run --release --offline --example experiment03 -- --pair main 7527 7530
+cargo run --release --offline --bin experiment03 -- --pair main 49 1
+cargo run --release --offline --bin experiment03 -- --pair main 1 6493
+cargo run --release --offline --bin experiment03 -- --pair main 7527 7530
 ```
 
 - **Terms 49 and 1.** Multiplying x by itself agrees with x for 0 and 1. At (2,0,0) the outputs are 4 and 2.

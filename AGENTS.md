@@ -6,13 +6,13 @@ Axio explores what a machine can reconstruct from a small mathematical language 
 
 From the repository root, run `sh scripts/reproduce.sh` to verify Experiments 01–03. It uses stable Rust, Cargo, rustfmt and standard shell tools. It runs offline, checks formatting, tests all targets, runs each configuration twice in fresh directories, compares all outputs and verifies key counts. It prints the output path. Existing runs are left intact.
 
-For a quick code check, use `cargo fmt --check` and `cargo test --locked --offline --all-targets`. Plain `cargo test` skips tests in the experiment examples. With Clippy installed, use `cargo clippy --locked --offline --all-targets -- -D warnings`.
+For a quick code check, use `cargo fmt --check` and `cargo test --locked --offline --all-targets`. With Clippy installed, use `cargo clippy --locked --offline --all-targets -- -D warnings`.
 
 | Experiment | Entry point | Protocol and recorded results |
 |---|---|---|
-| 01 · Enumerate functions | `src/main.rs` | [Protocol](docs/experiment-01.md), [report](REPORT.md) |
-| 02 · Select reusable functions | `examples/experiment02/main.rs` | [Protocol and results](docs/experiment-02.md) |
-| 03 · Discover equations | `examples/experiment03/main.rs` | [Protocol](docs/experiment-03.md), [report](docs/experiment-03-results.md) |
+| 01 · Enumerate functions | `experiments/experiment01/main.rs` | [Protocol](docs/experiment-01.md), [report](REPORT.md) |
+| 02 · Select reusable functions | `experiments/experiment02/main.rs` | [Protocol and results](docs/experiment-02.md) |
+| 03 · Discover equations | `experiments/experiment03/main.rs` | [Protocol](docs/experiment-03.md), [report](docs/experiment-03-results.md) |
 
 The [README](README.md) gives individual commands. Each executable expects a new output directory. Generated `run-*/` directories and `target/` are ignored. A clean checkout can regenerate the experiments using only the sources. Experiment 03 reconstructs its vocabulary through `src/vocabulary.rs` without reading earlier logs.
 

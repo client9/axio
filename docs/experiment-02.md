@@ -58,7 +58,7 @@ The separate full-price search through cost 10 completed all 52,755 definitions,
 
 ## Exploratory second round
 
-After inspecting the first results I extended the diversity policy. Keep the first winner, enumerate through cost 6 and promote every group representative with more distinct outputs than the previous maximum of 11. The seven selected IDs were 92, 292, 304, 320, 324, 328 and 336. The system then enumerated through cost 8 with all eight discounts. The procedure is exploratory and uses a larger vocabulary and budget than the controlled trials. Human arithmetic labels enter only in the [observer](../examples/experiment02/observer.rs) after each search.
+After inspecting the first results I extended the diversity policy. Keep the first winner, enumerate through cost 6 and promote every group representative with more distinct outputs than the previous maximum of 11. The seven selected IDs were 92, 292, 304, 320, 324, 328 and 336. The system then enumerated through cost 8 with all eight discounts. The procedure is exploratory and uses a larger vocabulary and budget than the controlled trials. Human arithmetic labels enter only in the [observer](../experiments/experiment02/observer.rs) after each search.
 
 Of 19,087 definitions, 18,548 completed and formed 2,826 groups on 0–5. The remaining 539 ran out of fuel. The first matches above are witnesses. Incomplete evaluations limit conclusions about minimal costs. The proof of grid sufficiency in Experiment 01 applies only to its original bounds.
 
@@ -66,16 +66,16 @@ All discovery grids use inclusive inputs 0–5, last coordinate fastest. Each tu
 
 ## Reproduction and files
 
-Use fresh directories. The example uses the same dependency-free Rust crate as the baseline.
+Use fresh directories. The experiment uses the same dependency-free Rust crate as the baseline.
 
 ```sh
 cargo test --offline --all-targets
-cargo run --release --offline --example experiment02 -- run-02
-cargo run --release --offline --example experiment02 -- run-02-repeat
+cargo run --release --offline --bin experiment02 -- run-02
+cargo run --release --offline --bin experiment02 -- run-02-repeat
 diff -r run-02 run-02-repeat
 ```
 
-The two release runs matched byte for byte. Only read runs with a `COMPLETE` marker. The standard CLI still generates the original full-cost search. For its separate cost-10 TSV tables, run `cargo run --release --offline -- --max-cost 10 --out run-02-baseline`.
+The two release runs matched byte for byte. Only read runs with a `COMPLETE` marker. Experiment 01 still generates the original full-cost search. For its separate cost-10 TSV tables, run `cargo run --release --offline --bin experiment01 -- --max-cost 10 --out run-02-baseline`.
 
 | File inside run-02 | What to look for |
 |---|---|

@@ -4,6 +4,8 @@ Axio exhaustively enumerates small primitive recursive functions and observes th
 
 The [research roadmap](docs/ROADMAP.md) connects function discovery to [equation discovery](docs/experiment-03.md), proofs, abstraction and guided search.
 
+The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02` or `--bin experiment03`. Plain `cargo run` defaults to Experiment 01.
+
 ## Reproduce all completed experiments
 
 From the repository root with stable Rust, Cargo and rustfmt installed, run
@@ -21,8 +23,8 @@ For individual runs below, change an output name if it already exists. Each expe
 [Results and log guide](docs/experiment-03-results.md) · [Search protocol](docs/experiment-03.md)
 
 ```sh
-cargo run --release --offline --example experiment03 -- run-03
-cargo run --release --offline --example experiment03 -- --pair main 49 1
+cargo run --release --offline --bin experiment03 -- run-03
+cargo run --release --offline --bin experiment03 -- --pair main 49 1
 ```
 
 Use a fresh directory for the first command. Open `run-03/main/discoveries.md` and `run-03/pilot/discoveries.md` for ranked equations and counterexamples. The second command independently replays a proposed equation using two term IDs. The proof queues contain finite-grid conjectures.
@@ -32,7 +34,7 @@ Use a fresh directory for the first command. Open `run-03/main/discoveries.md` a
 The [search log guide and results](docs/experiment-02.md) trace how the system constructed multiplication, squares, factorials and powers. Run the following command with a fresh output directory.
 
 ```sh
-cargo run --release --offline --example experiment02 -- run-02
+cargo run --release --offline --bin experiment02 -- run-02
 ```
 
 Open `run-02/discoveries.md` for the chronological index and `run-02/followup.tsv` for every construction in the second round. The `search/` subdirectory contains the full-cost and single-discount trials. Use `cargo test --offline --all-targets` to include the policy tests.
@@ -44,10 +46,10 @@ Use stable Rust with Cargo and rustfmt. The crate uses edition 2021 and only the
 ```sh
 cargo fmt --check
 cargo test --offline
-cargo run --release --offline -- --sample-max 1 --out run-small
-cargo run --release --offline -- --sample-max 2 --out run-middle
-cargo run --release --offline -- --out run-default
-cargo run --release --offline -- --out run-repeat
+cargo run --release --offline --bin experiment01 -- --sample-max 1 --out run-small
+cargo run --release --offline --bin experiment01 -- --sample-max 2 --out run-middle
+cargo run --release --offline --bin experiment01 -- --out run-default
+cargo run --release --offline --bin experiment01 -- --out run-repeat
 diff -r run-default run-repeat
 ```
 
@@ -63,7 +65,7 @@ The final comparison should print nothing. The CLI integration tests also compar
 | `--max-nodes` | 1000000 | Positive limit on distinct expressions and definitions combined |
 | `--max-observation-bytes` | 268435456 | Positive u64 limit on estimated vector bytes |
 
-Run `cargo run --offline -- --help` for the command summary.
+Run `cargo run --offline --bin experiment01 -- --help` for the command summary.
 
 ## Experiment 01 language and cost
 

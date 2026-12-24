@@ -124,10 +124,10 @@ Compute these diagnostics after generation for A=2 and K=6. Use the complete M=2
 ~~~sh
 cargo fmt --check
 cargo test --offline
-cargo run --release --offline -- --sample-max 1 --out run-small
-cargo run --release --offline -- --sample-max 2 --out run-middle
-cargo run --release --offline -- --out run-default
-cargo run --release --offline -- --out run-repeat
+cargo run --release --offline --bin experiment01 -- --sample-max 1 --out run-small
+cargo run --release --offline --bin experiment01 -- --sample-max 2 --out run-middle
+cargo run --release --offline --bin experiment01 -- --out run-default
+cargo run --release --offline --bin experiment01 -- --out run-repeat
 ~~~
 
 | Flag | Default | Allowed values |
@@ -194,7 +194,7 @@ Cache cost and minimum required scope width separately from node identity. The w
 
 Maintain E[w,k] and, if useful, ordered buckets D[n,k] of function IDs by arity and cost. Keep the evaluator and observer separate from enumeration. Equivalent internal layouts must preserve structural identity, node accounting, order, costs and outputs.
 
-Use Cargo.toml, Cargo.lock, src/lib.rs, src/arena.rs, src/enumerate.rs, src/eval.rs, src/report.rs, src/main.rs and tests/experiment.rs, or equivalent modules. Keep the CLI thin. Retain an immutable representation suitable for later symbolic evaluation and equations.
+Use Cargo.toml, Cargo.lock, src/lib.rs, src/arena.rs, src/enumerate.rs, src/eval.rs, src/report.rs, experiments/experiment01/main.rs and tests/experiment.rs, or equivalent modules. Keep the CLI thin. Retain an immutable representation suitable for later symbolic evaluation and equations.
 
 ## 7. Independent checks and predictions
 

@@ -3,6 +3,19 @@ name = "axio"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
+default-run = "experiment01"
+
+[[bin]]
+name = "experiment01"
+path = "experiments/experiment01/main.rs"
+
+[[bin]]
+name = "experiment02"
+path = "experiments/experiment02/main.rs"
+
+[[bin]]
+name = "experiment03"
+path = "experiments/experiment03/main.rs"
 
 [lints.rust]
 unsafe_code = "forbid"

@@ -1,7 +1,7 @@
 use axio::{run, Config};
 use std::{env, path::PathBuf, process::ExitCode, time::Instant};
 
-const HELP: &str = "Usage: axio --out NEW_DIRECTORY [options]
+const HELP: &str = "Usage: experiment01 --out NEW_DIRECTORY [options]
   --max-cost N                 1..10 (default 6)
   --max-arity N                1..4 (default 2)
   --sample-max N               0..15 inclusive (default 5)

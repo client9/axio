@@ -11,7 +11,7 @@ impl Workspace {
         Self(path)
     }
     fn cli(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_axio"))
+        Command::new(env!("CARGO_BIN_EXE_experiment01"))
             .current_dir(&self.0)
             .args(args)
             .output()
