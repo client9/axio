@@ -2,7 +2,9 @@
 
 ## Project context for Codex
 
-Read this document for the research question and the reasoning behind the design. [Experiment 01 — The primitive recursive search space](experiment-01.md) specifies the baseline, commands and acceptance tests. Only Experiment 01 is in scope for the first implementation. The later experiments below are proposals.
+[Experiment 01](experiment-01.md) specifies the full-cost baseline. [Experiment 02](experiment-02.md) records the vocabulary selection trials, arithmetic witnesses and search log format. [Experiment 03](experiment-03-results.md) records the candidate equations, rankings and counterexamples. Proof search and later stages remain proposals.
+
+The [research roadmap](ROADMAP.md) connects function discovery to [equation discovery](experiment-03.md), proofs, abstraction and guided search.
 
 ## The question that started the project
 
@@ -96,15 +98,17 @@ The cost of composition matters even at this scale. Of 273 definitions, 138 are 
 
 Record resource failures separately. A failure to evaluate within a budget supplies no evidence of mathematical inequality or nontermination.
 
-## Research directions after the baseline
+## Selecting a working vocabulary in Experiment 02
 
-### Selecting a working vocabulary
+Experiment 02 kept the complete archive. Frequency and compression favored predecessor, while output diversity favored addition. With addition discounted, multiplication appeared at cost six. A second round selected seven more functions, including multiplication, and reached factorials and powers. The [results](experiment-02.md) distinguish the controlled comparison from the exploratory second round.
 
-The next question is whether a general rule would select addition for reuse and whether that choice helps the system construct other functions. Keep the full archive and vary which definitions receive a discount when called.
+A search can reach familiar operations sooner while generating fewer different behaviors overall. Assess both outcomes. Keep a separate set of later constructions hidden during selection and measure how much each vocabulary shortens them. This avoids rewarding a policy simply because its own search produces more calls to discounted definitions.
 
-Compare the full-cost baseline with random selection, selection by frequency of reuse and selection by description-length savings after paying for the vocabulary. Give the discounting policies the same vocabulary capacity and call price. Match random choices by arity and original cost where possible, repeat across seeds and give all policies equal computational budgets.
+## From functions to equations in Experiment 03
 
-Freeze a separate set of later constructions before comparing policies. Keep it hidden during selection and measure how much each vocabulary shortens those constructions. This avoids rewarding a policy simply because its own search produces more calls to discounted definitions. Also compare new behaviors per unit of computation, minimum construction costs and sensitivity to enumeration order. Keep human labels hidden until scoring.
+The pilot and main searches enumerated terms over frozen vocabularies and compared their output vectors. The main run refuted 413,016 apparent equations by expanding the grid from 0–1 to 0–2. A larger check left 1,250 shortlisted conjectures, including multiplicative commutativity and additive associativity. The [results](experiment-03-results.md) show how adding operations changed the ranks of familiar laws.
+
+## Research directions after Experiment 03
 
 ### Testing convergence
 

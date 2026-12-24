@@ -2,6 +2,41 @@
 
 Axio exhaustively enumerates small primitive recursive functions and observes them on finite input grids. [Experiment 01](docs/experiment-01.md) asks what the chosen grammar and costs make reachable. The [report](REPORT.md) explains why the 273 generated definitions represent exactly 108 functions at the default bounds.
 
+The [research roadmap](docs/ROADMAP.md) connects function discovery to [equation discovery](docs/experiment-03.md), proofs, abstraction and guided search.
+
+## Reproduce all completed experiments
+
+From the repository root with stable Rust, Cargo and rustfmt installed, run
+
+```sh
+sh scripts/reproduce.sh
+```
+
+The script checks formatting, runs all tests offline, reproduces Experiments 01–03 twice, compares the files and checks baseline row counts. It uses a fresh ignored `run-repro.XXXXXX/` directory each time. Under the printed `first/` path, open `run-02/discoveries.md` and `run-03/main/discoveries.md`. The `repeat/` tree holds the comparison run.
+
+For individual runs below, change an output name if it already exists. Each experiment can run independently. See the [Codex session guide](AGENTS.md) for the handoff to Experiment 04.
+
+## Experiment 03 — Discovering equations
+
+[Results and log guide](docs/experiment-03-results.md) · [Search protocol](docs/experiment-03.md)
+
+```sh
+cargo run --release --offline --example experiment03 -- run-03
+cargo run --release --offline --example experiment03 -- --pair main 49 1
+```
+
+Use a fresh directory for the first command. Open `run-03/main/discoveries.md` and `run-03/pilot/discoveries.md` for ranked equations and counterexamples. The second command independently replays a proposed equation using two term IDs. The proof queues contain finite-grid conjectures.
+
+## Experiment 02 — Reusing discoveries
+
+The [search log guide and results](docs/experiment-02.md) trace how the system constructed multiplication, squares, factorials and powers. Run the following command with a fresh output directory.
+
+```sh
+cargo run --release --offline --example experiment02 -- run-02
+```
+
+Open `run-02/discoveries.md` for the chronological index and `run-02/followup.tsv` for every construction in the second round. The `search/` subdirectory contains the full-cost and single-discount trials. Use `cargo test --offline --all-targets` to include the policy tests.
+
 ## Reproduce Experiment 01
 
 Use stable Rust with Cargo and rustfmt. The crate uses edition 2021 and only the standard library. From the project root, choose fresh output paths with existing parent directories. The CLI refuses to overwrite an existing path.
@@ -30,7 +65,7 @@ The final comparison should print nothing. The CLI integration tests also compar
 
 Run `cargo run --offline -- --help` for the command summary.
 
-## Language and cost
+## Experiment 01 language and cost
 
 All arguments and results denote natural numbers. In a scope of width w, variables run from `$0` through `$(w−1)` in positional order. Only closed expressions are valid at width zero. Function IDs are zero-based insertion positions.
 
@@ -54,7 +89,7 @@ At each cost k, visit arities in increasing order. Emit direct bodies first, the
 
 **Completeness follows by induction on cost.** The cost-one buckets contain exactly the legal leaves and no definition costs one. Assume all smaller buckets are complete. A direct definition has a smaller body in the arity's scope. A recursion has a unique positive split of k−1 into base and step costs in scopes n−1 and n+1. Both loops therefore visit every legal definition of cost k. For expressions, a successor has a child of cost k−1. A call has a cheaper callee and a unique ordered split of the remaining cost among its arguments. The Cartesian product visits every legal argument tuple. Constructor, arity, children and callee determine a unique tree, so there are no duplicates within a bucket. The final definition layer needs only earlier expression buckets. This argument applies to runs that finish within the resource limits.
 
-## Interpreting results
+## Interpreting Experiment 01 results
 
 Each run writes UTF-8 TSV files with LF endings. Timing goes to stderr. Read a run only when the empty `COMPLETE` marker exists.
 

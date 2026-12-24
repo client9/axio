@@ -17,17 +17,66 @@ pub fn enumerate(
     if max_nodes == 0 {
         return Err("--max-nodes must be positive");
     }
-    let mut arena = Arena::new(max_nodes);
+    generate(Arena::new(max_nodes), max_cost, max_arity, usize::MAX)
+}
+
+/// Experiment 02. Each round specifies a completed cost layer and IDs to
+/// discount from that archive. Use IDs from exactly the same earlier rounds.
+/// A reference costs one unit plus the call node and arguments. The final
+/// definition budget includes all earlier layers.
+pub fn enumerate_with_reuse(
+    rounds: &[(usize, &[FuncId])],
+    max_cost: usize,
+    budget: usize,
+) -> Result<Arena, &'static str> {
+    if !(1..=10).contains(&max_cost) {
+        return Err("invalid cost bound");
+    }
+    let mut arena = Arena::new(1_000_000);
+    let mut previous = 0;
+    for &(layer, ids) in rounds {
+        if layer <= previous || layer > max_cost {
+            return Err("invalid promotion layer");
+        }
+        arena = generate(arena, layer, 2, usize::MAX)?;
+        for &id in ids {
+            arena.discount(id)?;
+        }
+        previous = layer;
+    }
+    if budget < arena.ids().len() {
+        return Err("budget smaller than initial archive");
+    }
+    generate(arena, max_cost, 2, budget)
+}
+
+fn generate(
+    mut arena: Arena,
+    max_cost: usize,
+    max_arity: usize,
+    budget: usize,
+) -> Result<Arena, &'static str> {
+    if arena.ids().len() == budget {
+        return Ok(arena);
+    }
+    // Rebuilding the first buckets also admits cheap calls to a seeded unary
+    // definition at cost 3. Interning preserves every existing definition ID.
     let mut buckets = vec![vec![Vec::new(); max_cost]; max_arity + 2];
     for k in 1..=max_cost {
         for arity in 1..=max_arity {
             for &body in &buckets[arity][k - 1] {
                 arena.define(Definition::Direct { arity, body })?;
+                if arena.ids().len() == budget {
+                    return Ok(arena);
+                }
             }
             for b in 1..k - 1 {
                 for &base in &buckets[arity - 1][b] {
                     for &step in &buckets[arity + 1][k - 1 - b] {
                         arena.define(Definition::Recursive { arity, base, step })?;
+                        if arena.ids().len() == budget {
+                            return Ok(arena);
+                        }
                     }
                 }
             }
@@ -52,11 +101,7 @@ fn populate(arena: &mut Arena, buckets: &mut Buckets, k: usize) -> Result<(), &'
                 out.push(arena.intern(Expr::Succ(child))?);
             }
             for f in arena.ids() {
-                let d = arena.cost(f);
-                // Costs are nondecreasing and arity is at least one.
-                if d + 2 > k {
-                    break;
-                }
+                let d = arena.reference_cost(f);
                 let m = arena.definition(f).arity();
                 if k < 1 + d + m {
                     continue;

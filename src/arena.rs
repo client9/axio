@@ -54,6 +54,7 @@ pub struct Arena {
     expressions: HashMap<Expr, ExprId>,
     definitions: HashMap<Definition, FuncId>,
     limit: usize,
+    references: Vec<FuncId>,
 }
 
 impl Arena {
@@ -64,6 +65,7 @@ impl Arena {
             expressions: HashMap::new(),
             definitions: HashMap::new(),
             limit,
+            references: Vec::new(),
         }
     }
 
@@ -78,6 +80,31 @@ impl Arena {
     }
     pub fn cost(&self, id: FuncId) -> usize {
         self.functions[id.0].1
+    }
+
+    // Existing call costs must never change underneath the cached nodes.
+    pub(crate) fn discount(&mut self, id: FuncId) -> Result<(), &'static str> {
+        if id.0 >= self.functions.len() {
+            return Err("reference outside the current archive");
+        }
+        if self.references.contains(&id)
+            || self
+                .nodes
+                .iter()
+                .any(|node| matches!(node.expr, Expr::Call(f, _) if f == id))
+        {
+            return Err("only previously uncalled functions can be discounted");
+        }
+        self.references.push(id);
+        Ok(())
+    }
+
+    pub(crate) fn reference_cost(&self, id: FuncId) -> usize {
+        if self.references.contains(&id) {
+            1
+        } else {
+            self.cost(id)
+        }
     }
     fn node(&self, id: ExprId) -> Result<&Node, &'static str> {
         self.nodes.get(id.0).ok_or("unknown expression")
@@ -108,12 +135,15 @@ impl Arena {
                 (node.width, node.cost.checked_add(1).ok_or("cost overflow")?)
             }
             Expr::Call(id, args) => {
-                let &(def, d) = self.functions.get(id.0).ok_or("unknown callee")?;
+                let &(def, _) = self.functions.get(id.0).ok_or("unknown callee")?;
                 if def.arity() != args.len() {
                     return Err("wrong argument count");
                 }
                 let mut width = 0;
-                let mut cost = d.checked_add(1).ok_or("cost overflow")?;
+                let mut cost = self
+                    .reference_cost(*id)
+                    .checked_add(1)
+                    .ok_or("cost overflow")?;
                 for &arg in args {
                     let node = self.node(arg)?;
                     width = width.max(node.width);
@@ -163,7 +193,7 @@ impl Arena {
         Ok(id)
     }
 
-    fn expression_text(&self, id: ExprId) -> String {
+    pub fn expression_text(&self, id: ExprId) -> String {
         match self.expr(id) {
             Expr::Zero => "0".into(),
             Expr::Var(j) => format!("${j}"),
