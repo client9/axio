@@ -97,7 +97,7 @@ At y=0 the result is B. Every case is affine on each region. Only the last step 
 
 In each region, set the positive coordinates to 1. Raising each separately to 2 and subtracting the initial value recovers its coefficient. The initial value and coefficients determine the function everywhere in the region. The all-zero region needs just one value. All these probes occur on M=2. Fixing a coordinate to zero preserves the same property, so the ignored-input check also extends to all inputs.
 
-By [exhaustiveness](README.md#enumeration-and-completeness), the completed M=2 partition therefore counts exactly **29 unary and 79 binary functions**. The argument depends on these costs and bounds. Agreement on a finite sample alone gives no such guarantee for a larger search.
+By [exhaustiveness](docs/experiment-01.md#enumeration-and-completeness), the completed M=2 partition therefore counts exactly **29 unary and 79 binary functions**. The argument depends on these costs and bounds. Agreement on a finite sample alone gives no such guarantee for a larger search.
 
 ## Resource checks
 

@@ -55,6 +55,14 @@ Within each archive the learned and control arms received the same number of dis
 
 Shuffling recreated a learned pattern in 896 of 1,011 baseline cases and 912 of 1,064 extended cases. A single variable or no variables leaves little room to shuffle. The controls often made the same predictions, and only one seed was used. The observed differences do not establish a general advantage for learned guidance.
 
+## Later analysis
+
+These figures were computed from the saved run after publication, while reviewing the design of Experiment 06. They are exploratory and change no result above.
+
+- **Fixed calls.** Of the 830 eligible patterns in the extended archive, 666 retain a fixed call to one of the eight operations. Only the other 164 can match equations built entirely from new operations.
+- **Overlap between arms.** In the baseline transfer comparison, 378 of the 434 attempts per arm were the same equation in the same fold. The totals of 128 and 117 therefore differ only through the remaining 56 attempts per arm, where the learned arm checked 13 and the shuffled arm checked 2. In the extended comparison 372 of 445 were shared, and the rest gave 13 and 1. This hints at a benefit from learned patterns. It comes from one seed and related operations, and it was noticed after the run.
+- **Independent evaluation.** A separate Python script evaluated the equations at 305 input triples, using closed forms for the eight operations. None of the 1,520 theorems in the extended store or the checked transfer equations failed. All 582 recorded transfer counterexamples were confirmed. The 176 baseline learned predictions that exhausted proof search also held at every tested point. They remain unproved, and checked counts reflect the reach of the prover as well as the quality of predictions. The script is not part of the repository.
+
 ## Reproduction and next decision
 
 Two independent offline reproductions matched byte for byte. The importer checked the frozen baseline manifest, replayed every main reuse proof and reconstructed the source graph. Separate replay checked the helper, retry and transfer certificates and regenerated the logs. Deliberate changes to a baseline dependency file and an extension proof context were rejected.

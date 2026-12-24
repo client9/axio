@@ -4,7 +4,7 @@ Axio explores what a machine can reconstruct from a small mathematical language 
 
 ## Reproduce the baseline
 
-From the repository root, run `sh scripts/reproduce.sh` to verify Experiments 01–05 including 04b. It uses stable Rust, Cargo, rustfmt and standard shell tools. It runs offline, checks formatting, tests all targets, runs each configuration twice in fresh directories, compares all outputs and verifies key counts. It prints the output path. Existing runs are left intact.
+From the repository root, run `sh scripts/reproduce.sh` to verify Experiments 01–05 including 04b. It uses stable Rust, Cargo, rustfmt and standard shell tools. It runs offline, checks formatting, tests all targets, runs each configuration twice in fresh directories, compares all outputs and verifies key counts. It prints the output path, a new `run-repro.XXXXXX/` directory containing `first/` and `repeat/`. Existing runs are left intact.
 
 For a quick code check, use `cargo fmt --check` and `cargo test --locked --offline --all-targets`. With Clippy installed, use `cargo clippy --locked --offline --all-targets -- -D warnings`.
 
@@ -20,9 +20,10 @@ The [README](README.md) gives individual commands. Each executable expects a new
 
 ## Continue the work
 
-Experiment 04 is frozen by `experiments/experiment05/frozen-04.tsv`. Experiment 05 runs the 04b extension between baseline and extended measurements. When asked to continue from the current milestone, read [the results](docs/experiment-05-results.md) and [Experiment 06](docs/experiment-06.md). Experiment 06 remains a proposal. The optional seven-node extension of 03 remains open.
+Experiment 04 is frozen by `experiments/experiment05/frozen-04.tsv`. Experiment 05 runs the 04b extension between baseline and extended measurements. When asked to continue from the current milestone, read [the results](docs/experiment-05-results.md) and [Experiment 06](docs/experiment-06.md). Experiment 06 has a draft protocol and has not been implemented or run. The optional seven-node extension of 03 remains open.
 
-- Under the verified `first/run-03/` directory, keep `pilot/` and `main/` independent. Check the root and both subdirectory `COMPLETE` markers. Read the [input contract](docs/experiment-04.md#input-and-trust-boundary) before using either queue. Replay `first/run-04/` before using checked theorems and keep each arm’s dependencies with its definitions.
+- For Experiment 06, follow the freeze order in its protocol. Develop and calibrate on the old operations only. Commit the protocol, code, settings and input checksums before opening a suite. Do not print or inspect suite operations, terms, pools or results earlier, including in ad hoc scripts. Keep suite B sealed unless suite A meets the decision rule.
+- `first/` below means that directory inside a `run-repro.XXXXXX/` whose reproduction finished successfully. Under `first/run-03/`, keep `pilot/` and `main/` independent. Check the root and both subdirectory `COMPLETE` markers. Read the [input contract](docs/experiment-04.md#input-and-trust-boundary) before using either queue. Replay `first/run-04/` before using checked theorems and keep each arm’s dependencies with its definitions.
 - Keep discovery separate from interpretation. Names, observer examples, familiar laws and post-run matches must stay out of generation, ranking, promotion and proof search. Preserve failures and unknowns. Sample agreement alone cannot establish a theorem.
 - Preserve the offline, standard-library-only Rust implementation, deterministic ordering, explicit resource limits and replayable logs. Keep changes to a published protocol identifiable so earlier results can still be reproduced.
 - When an experiment changes, update its protocol, results, reproduction checks and roadmap together. Distinguish predictions, measured results and proposed work. Check that new source and documentation files are included when preparing a commit. Generated runs stay local.

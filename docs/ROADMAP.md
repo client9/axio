@@ -10,7 +10,7 @@
 | [04 · Proving conjectures](experiment-04.md) | [Pilot and main complete](experiment-04-results.md) | Can Axio find and check derivations using its own lemmas? | Replayable certificates and a dependency graph |
 | [04b · Generating auxiliary lemmas](experiment-04b.md) | Complete | Can new intermediate results close open goals? | Plain retry and augmented proofs, with separate costs |
 | [05 · Extracting abstractions](experiment-05.md) | [Exploratory comparison complete](experiment-05-results.md) | Which patterns recur across proved equations? | Templates, source proofs and predictions on unseen operations |
-| [06 · Guiding search](experiment-06.md) | Proposed | Do learned patterns improve discovery on fresh problems? | Budget-matched trials, including failures and negative results |
+| [06 · Guiding search](experiment-06.md) | Protocol v1 drafted, unrun | Do learned patterns improve discovery on fresh problems? | Budget-matched trials, including failures and negative results |
 
 ## One example across the roadmap
 
@@ -34,7 +34,7 @@ Step 6 remains an illustration. None of these examples may become built-in searc
 | 05, first extraction and then transfer | Every template reconstructs its supporting equations. There are independent operations available for testing. | Report insufficient evidence if support comes only from aliases or a single operation. |
 | 06, first a fixed comparison and then replication | A fresh suite and all budgets are frozen before comparing policies. | Report ties and losses. Keep the baseline as the default until an advantage replicates. |
 
-Experiment 04 replayed 327 pilot and 1,117 main proofs in the reuse arms. The frozen main queue had 133 open goals. [Experiment 04b](experiment-04b.md) closed 103 more with auxiliary lemmas. Experiment 05 found 20 additional cross-family patterns. Matched transfer fell from 128 to 124 checked predictions in 434 attempts. [Experiment 06](experiment-06.md) needs a fresh suite and a control that changes enough templates to be informative. Keep the original baseline.
+Experiment 04 replayed 327 pilot and 1,117 main proofs in the reuse arms. The frozen main queue had 133 open goals. [Experiment 04b](experiment-04b.md) closed 103 more with auxiliary lemmas. Experiment 05 found 20 additional cross-family patterns. Matched transfer fell from 128 to 124 checked predictions in 434 attempts. The [Experiment 06 draft](experiment-06.md) selects two fresh suites by rule and replaces the shuffled control with one matched on size and shape. Keep the original baseline.
 
 ## Rules shared by the proposed experiments
 
