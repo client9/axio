@@ -1,6 +1,6 @@
 # Experiment 06 v2 — Do learned shapes transfer?
 
-**Protocol v2, frozen 2026-12-24 before any proof search on a suite** · [Suite A results](experiment-06-v2-results.md) · [Version 1](experiment-06.md) · [Version 1 results](experiment-06-results.md) · [Roadmap](ROADMAP.md)
+**Protocol v2, frozen 2026-12-24 before any proof search on a suite** · [Suite A results](experiment-06-v2-results.md) · [Version 3 draft](experiment-06-v3.md) · [Version 1](experiment-06.md) · [Version 1 results](experiment-06-results.md) · [Roadmap](ROADMAP.md)
 
 Do equation shapes that recurred across old operations lead to more independently checked mathematics on new operations than randomly chosen shapes, for the same budget?
 

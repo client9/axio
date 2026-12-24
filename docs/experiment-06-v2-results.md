@@ -40,6 +40,8 @@ python3 -I scripts/verify06.py run-06v2a run-06v2a-check.tsv
 
 ## Next decision
 
+The [version 3 draft](experiment-06-v3.md) adopts both changes below.
+
 Budgets fixed on the old operations do not carry over to operations that are harder for the prover. A third version can keep the question, arms, orders and conditions, and change only how budgets are set.
 
 1. Let the shared stage finish, with a high safety limit. Every arm receives the same store, so its cost favours none of them.

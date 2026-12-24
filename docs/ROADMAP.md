@@ -10,7 +10,7 @@
 | [04 · Proving conjectures](experiment-04.md) | [Pilot and main complete](experiment-04-results.md) | Can Axio find and check derivations using its own lemmas? | Replayable certificates and a dependency graph |
 | [04b · Generating auxiliary lemmas](experiment-04b.md) | Complete | Can new intermediate results close open goals? | Plain retry and augmented proofs, with separate costs |
 | [05 · Extracting abstractions](experiment-05.md) | [Exploratory comparison complete](experiment-05-results.md) | Which patterns recur across proved equations? | Templates, source proofs and predictions on unseen operations |
-| [06 · Guiding search](experiment-06.md) | [v1 suite A uninformative](experiment-06-results.md), [v2 suite A inconclusive](experiment-06-v2-results.md), suite B sealed | Do learned patterns improve discovery on fresh problems? | Budget-matched trials, including failures and negative results |
+| [06 · Guiding search](experiment-06.md) | [v1 suite A uninformative](experiment-06-results.md), [v2 suite A inconclusive](experiment-06-v2-results.md), [v3 frozen, results pending](experiment-06-v3.md), suite B sealed | Do learned patterns improve discovery on fresh problems? | Budget-matched trials, including failures and negative results |
 
 ## One example across the roadmap
 

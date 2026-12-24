@@ -4,9 +4,9 @@ Axio exhaustively enumerates small primitive recursive functions and observes th
 
 The [research roadmap](docs/ROADMAP.md) connects function discovery to [equation discovery](docs/experiment-03.md), proofs, abstraction and guided search.
 
-**Status:** Experiments 01–05 are complete, including 04b. [Experiment 06](docs/experiment-06.md) ran suite A, which was [uninformative](docs/experiment-06-results.md): a stop check failed before any proof search. Suite B is sealed. [Version 2](docs/experiment-06-v2.md) ended suite A as [inconclusive](docs/experiment-06-v2-results.md) because the shared proof stage ran out of budget.
+**Status:** Experiments 01–05 are complete, including 04b. [Experiment 06](docs/experiment-06.md) ran suite A, which was [uninformative](docs/experiment-06-results.md): a stop check failed before any proof search. Suite B is sealed. [Version 2](docs/experiment-06-v2.md) ended suite A as [inconclusive](docs/experiment-06-v2-results.md) because the shared proof stage ran out of budget. [Version 3](docs/experiment-06-v3.md) sets budgets per suite and is frozen. It has no published results yet.
 
-The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04`, `--bin experiment05`, `--bin experiment06` or `--bin experiment06v2`. Plain `cargo run` defaults to Experiment 01.
+The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04`, `--bin experiment05`, `--bin experiment06`, `--bin experiment06v2` or `--bin experiment06v3`. Plain `cargo run` defaults to Experiment 01.
 
 ## Reproduce all completed experiments
 

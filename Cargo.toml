@@ -33,5 +33,9 @@ path = "experiments/experiment06/main.rs"
 name = "experiment06v2"
 path = "experiments/experiment06v2/main.rs"
 
+[[bin]]
+name = "experiment06v3"
+path = "experiments/experiment06v3/main.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
