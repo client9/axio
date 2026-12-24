@@ -1,6 +1,6 @@
 # Experiment 06 v2 — Do learned shapes transfer?
 
-**Protocol v2, draft. Not implemented, frozen or run** · [Version 1](experiment-06.md) · [Version 1 results](experiment-06-results.md) · [Roadmap](ROADMAP.md)
+**Protocol v2, frozen 2026-12-24 before any proof search on a suite** · [Version 1](experiment-06.md) · [Version 1 results](experiment-06-results.md) · [Roadmap](ROADMAP.md)
 
 Do equation shapes that recurred across old operations lead to more independently checked mathematics on new operations than randomly chosen shapes, for the same budget?
 
@@ -76,6 +76,27 @@ Use the old pool. Run the shared stage, the key baseline and all forty random ar
 
 Report the spread of primary outcomes across the random arms. It shows how large a gain must be to stand out. If all forty agree within 1%, revise the protocol, because the ranking of shapes then hardly matters. Do not run proof search for the learned or frequent orders on the old pool. The templates came from those operations.
 
+### Calibration measured on the old pool
+
+The separation checks passed under the final rules. The worst overlaps with a learned order were 600 of 2,000 and 1,819 of 5,000 for random orders, 500 and 2,800 for frequent orders, and 0 and 15 for the key baseline. Of 718 shapes, 103 have a positive score.
+
+The shared stage took all 14,911 smaller candidates for 466,424 expansions and checked 14,576. The first measured budget of 500,000 was accepted.
+
+| Arm | Candidates taken | Primary outcome |
+|---|---:|---:|
+| Key baseline | 6,676 | 4,034 |
+| Forty random arms, range | 2,268–9,250 | 4,192–6,404 |
+| Forty random arms, median | 4,749.5 | 5,003 |
+
+No learned or frequent order entered proof search. The second evaluator tested all 43,459 checked equations without a failure and skipped 135 of 1,043,016 larger evaluations at its step limit. Separate replay passed.
+
+**What calibration showed, and what changed before the freeze.**
+
+- **The primary outcome mostly measures cost.** Across the random arms its correlation with candidates taken is 0.96. Arms win by drawing shapes that are cheap to prove. A gain for learned shapes could mean only that. The comparison after 2,000 candidates was added to show the difference.
+- **Only a large effect will show.** The random arms vary widely. Their standard deviation is 543. On this pool a learned median would need to exceed 6,066, or 21% above the random median, to beat 39 of 40.
+- **The key baseline is weak here.** Every random arm beat it, so the third condition may add little.
+- **One slow arm can void a suite.** The slowest random arm took 2,268 candidates, close to the earlier minimum of 2,000 for each of the 61 arms. The minimum now applies to the median of each group.
+
 ## Outcome and decision
 
 The **primary outcome** keeps the version 1 definition. Count checked equations that are not an instance of another equation checked by the same arm, over the shared and measured stages together.
@@ -88,9 +109,21 @@ Learned shapes **help on a suite** when all of these hold for the median of the 
 
 If the learned ranking were just another random ranking, a single run would meet the first condition with a probability of about 5%, or 2 in 41. Meeting only the first condition shows that learned shapes beat random ones, but not that templates are needed or useful in practice. Report each condition separately.
 
-Report a suite as inconclusive if any arm exhausts its pool, reaches a candidate limit or takes fewer than 2,000 candidates in the measured stage.
+Report a suite as inconclusive if any arm exhausts its pool or reaches a candidate limit in the measured stage. Also report it as inconclusive if the median arm of any group takes fewer than 2,000 candidates there. The key baseline is a group of one. Slower single arms still count in every comparison.
+
+Report the primary outcome again after the first 2,000 measured candidates of each arm, with the expansions they cost. This separates shapes that yield more from shapes that are cheap to prove. It is descriptive and never enters the verdict. Leave out arms that took fewer candidates.
 
 Also report the version 1 secondary measures, progress at 10%, 25%, 50% and 100% of the measured budget, and results by shape score. Report the number of operations mentioned, without a condition on it. Show the training cost of 599,250 expansions in a separate accounting.
+
+## Run the implementation
+
+```sh
+cargo run --locked --release --offline --bin experiment06v2 -- calibrate run-05 run-06v2-cal
+cargo run --locked --release --offline --bin experiment06v2 -- --replay calibrate run-05 run-06v2-cal
+python3 -I scripts/verify06.py run-06v2-cal run-06v2-cal-check.tsv
+```
+
+Calibration takes about two minutes on ten cores. `suite-a` runs only when [the settings](../experiments/experiment06v2/plan.tsv) say `frozen true`. `suite-b` also needs a positive version 2 run on suite A and a passing evaluator report.
 
 ## Order of work
 
