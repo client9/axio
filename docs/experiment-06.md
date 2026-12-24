@@ -1,6 +1,6 @@
 # Experiment 06 — Guiding search with learned structure
 
-**Protocol v1, frozen 2026-12-24 before opening either suite** · [Roadmap](ROADMAP.md) · [Input from 05](experiment-05-results.md)
+**Protocol v1, frozen 2026-12-24 before opening either suite** · [Suite A results](experiment-06-results.md) · [Roadmap](ROADMAP.md) · [Input from 05](experiment-05-results.md)
 
 Does using learned templates to order equations of the same size produce more independently checked mathematics for the same computational budget?
 

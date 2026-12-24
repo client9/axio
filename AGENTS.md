@@ -4,7 +4,7 @@ Axio explores what a machine can reconstruct from a small mathematical language 
 
 ## Reproduce the baseline
 
-From the repository root, run `sh scripts/reproduce.sh` to verify Experiments 01–05 including 04b. It uses stable Rust, Cargo, rustfmt and standard shell tools. It runs offline, checks formatting, tests all targets, runs each configuration twice in fresh directories, compares all outputs and verifies key counts. It prints the output path, a new `run-repro.XXXXXX/` directory containing `first/` and `repeat/`. Existing runs are left intact.
+From the repository root, run `sh scripts/reproduce.sh` to verify Experiments 01–05 including 04b, and Experiment 06 suite A. It uses stable Rust, Cargo, rustfmt and standard shell tools. It runs offline, checks formatting, tests all targets, runs each configuration twice in fresh directories, compares all outputs and verifies key counts. It prints the output path, a new `run-repro.XXXXXX/` directory containing `first/` and `repeat/`. Existing runs are left intact.
 
 For a quick code check, use `cargo fmt --check` and `cargo test --locked --offline --all-targets`. With Clippy installed, use `cargo clippy --locked --offline --all-targets -- -D warnings`.
 
@@ -15,13 +15,13 @@ For a quick code check, use `cargo fmt --check` and `cargo test --locked --offli
 | 03 · Discover equations | `experiments/experiment03/main.rs` | [Protocol](docs/experiment-03.md), [report](docs/experiment-03-results.md) |
 | 04 · Prove conjectures | `experiments/experiment04/main.rs` | [Protocol](docs/experiment-04.md), [report](docs/experiment-04-results.md) |
 | 04b and 05 · Generate lemmas and extract abstractions | `experiments/experiment05/main.rs` | [04b](docs/experiment-04b.md), [protocol](docs/experiment-05.md), [report](docs/experiment-05-results.md) |
-| 06 · Guide search (frozen) | `experiments/experiment06/main.rs` | [Protocol and calibration](docs/experiment-06.md) |
+| 06 · Guide search (frozen) | `experiments/experiment06/main.rs` | [Protocol](docs/experiment-06.md), [report](docs/experiment-06-results.md) |
 
 The [README](README.md) gives individual commands. Each executable expects a new output directory. Generated `run-*/` directories and `target/` are ignored. A clean checkout can regenerate the experiments using only the sources. Experiment 03 reconstructs its vocabulary through `src/vocabulary.rs` without reading earlier logs.
 
 ## Continue the work
 
-Experiment 04 is frozen by `experiments/experiment05/frozen-04.tsv`. Experiment 05 runs the 04b extension between baseline and extended measurements. When asked to continue from the current milestone, read [the results](docs/experiment-05-results.md) and [Experiment 06](docs/experiment-06.md). Experiment 06 is implemented, calibrated on the old operations and frozen. It has no published results yet. The optional seven-node extension of 03 remains open.
+Experiment 04 is frozen by `experiments/experiment05/frozen-04.tsv`. Experiment 05 runs the 04b extension between baseline and extended measurements. When asked to continue from the current milestone, read [the results](docs/experiment-05-results.md) and [Experiment 06](docs/experiment-06.md). Experiment 06 v1 is frozen. Suite A was [uninformative](docs/experiment-06-results.md) and suite B is sealed. Another comparison needs a new protocol version. The optional seven-node extension of 03 remains open.
 
 - For Experiment 06, follow the freeze order in its protocol. Develop and calibrate on the old operations only. Commit the protocol, code, settings and input checksums before opening a suite. Do not print or inspect suite operations, terms, pools or results earlier, including in ad hoc scripts. Keep suite B sealed unless suite A meets the decision rule.
 - `first/` below means that directory inside a `run-repro.XXXXXX/` whose reproduction finished successfully. Under `first/run-03/`, keep `pilot/` and `main/` independent. Check the root and both subdirectory `COMPLETE` markers. Read the [input contract](docs/experiment-04.md#input-and-trust-boundary) before using either queue. Replay `first/run-04/` before using checked theorems and keep each arm’s dependencies with its definitions.
