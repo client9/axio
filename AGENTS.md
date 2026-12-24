@@ -4,7 +4,7 @@ Axio explores what a machine can reconstruct from a small mathematical language 
 
 ## Reproduce the baseline
 
-From the repository root, run `sh scripts/reproduce.sh` to verify Experiments 01–03. It uses stable Rust, Cargo, rustfmt and standard shell tools. It runs offline, checks formatting, tests all targets, runs each configuration twice in fresh directories, compares all outputs and verifies key counts. It prints the output path. Existing runs are left intact.
+From the repository root, run `sh scripts/reproduce.sh` to verify Experiments 01–05 including 04b. It uses stable Rust, Cargo, rustfmt and standard shell tools. It runs offline, checks formatting, tests all targets, runs each configuration twice in fresh directories, compares all outputs and verifies key counts. It prints the output path. Existing runs are left intact.
 
 For a quick code check, use `cargo fmt --check` and `cargo test --locked --offline --all-targets`. With Clippy installed, use `cargo clippy --locked --offline --all-targets -- -D warnings`.
 
@@ -13,14 +13,16 @@ For a quick code check, use `cargo fmt --check` and `cargo test --locked --offli
 | 01 · Enumerate functions | `experiments/experiment01/main.rs` | [Protocol](docs/experiment-01.md), [report](REPORT.md) |
 | 02 · Select reusable functions | `experiments/experiment02/main.rs` | [Protocol and results](docs/experiment-02.md) |
 | 03 · Discover equations | `experiments/experiment03/main.rs` | [Protocol](docs/experiment-03.md), [report](docs/experiment-03-results.md) |
+| 04 · Prove conjectures | `experiments/experiment04/main.rs` | [Protocol](docs/experiment-04.md), [report](docs/experiment-04-results.md) |
+| 04b and 05 · Generate lemmas and extract abstractions | `experiments/experiment05/main.rs` | [04b](docs/experiment-04b.md), [protocol](docs/experiment-05.md), [report](docs/experiment-05-results.md) |
 
 The [README](README.md) gives individual commands. Each executable expects a new output directory. Generated `run-*/` directories and `target/` are ignored. A clean checkout can regenerate the experiments using only the sources. Experiment 03 reconstructs its vocabulary through `src/vocabulary.rs` without reading earlier logs.
 
 ## Continue the work
 
-When asked to continue from the current milestone, read [Experiment 04](docs/experiment-04.md) and start with its isolated proof checker and negative tests. Experiments 04–06 are proposals. The optional seven-node extension of 03 remains open.
+Experiment 04 is frozen by `experiments/experiment05/frozen-04.tsv`. Experiment 05 runs the 04b extension between baseline and extended measurements. When asked to continue from the current milestone, read [the results](docs/experiment-05-results.md) and [Experiment 06](docs/experiment-06.md). Experiment 06 remains a proposal. The optional seven-node extension of 03 remains open.
 
-- Under the verified `first/run-03/` directory, keep `pilot/` and `main/` independent. Check the root and both subdirectory `COMPLETE` markers. Read the [input contract](docs/experiment-04.md#input-and-trust-boundary) before using either queue.
+- Under the verified `first/run-03/` directory, keep `pilot/` and `main/` independent. Check the root and both subdirectory `COMPLETE` markers. Read the [input contract](docs/experiment-04.md#input-and-trust-boundary) before using either queue. Replay `first/run-04/` before using checked theorems and keep each arm’s dependencies with its definitions.
 - Keep discovery separate from interpretation. Names, observer examples, familiar laws and post-run matches must stay out of generation, ranking, promotion and proof search. Preserve failures and unknowns. Sample agreement alone cannot establish a theorem.
 - Preserve the offline, standard-library-only Rust implementation, deterministic ordering, explicit resource limits and replayable logs. Keep changes to a published protocol identifiable so earlier results can still be reproduced.
 - When an experiment changes, update its protocol, results, reproduction checks and roadmap together. Distinguish predictions, measured results and proposed work. Check that new source and documentation files are included when preparing a commit. Generated runs stay local.

@@ -1,6 +1,6 @@
 # Experiment 03 results — Discovering equations
 
-[Protocol](experiment-03.md) · [Roadmap](ROADMAP.md) · [Proposed proof experiment](experiment-04.md)
+[Protocol](experiment-03.md) · [Roadmap](ROADMAP.md) · [Proof results](experiment-04-results.md)
 
 **Axio generated conjectures for commutativity and associativity of both addition and multiplication.** In the eight-operation run, the shortlists included additive associativity and multiplicative commutativity. They missed the other two. That distinction matters for the next experiment. A proof search that sees only a shortlist cannot use a lemma that never reached it.
 

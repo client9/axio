@@ -4,7 +4,7 @@ Axio exhaustively enumerates small primitive recursive functions and observes th
 
 The [research roadmap](docs/ROADMAP.md) connects function discovery to [equation discovery](docs/experiment-03.md), proofs, abstraction and guided search.
 
-The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02` or `--bin experiment03`. Plain `cargo run` defaults to Experiment 01.
+The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04` or `--bin experiment05`. Plain `cargo run` defaults to Experiment 01.
 
 ## Reproduce all completed experiments
 
@@ -14,9 +14,31 @@ From the repository root with stable Rust, Cargo and rustfmt installed, run
 sh scripts/reproduce.sh
 ```
 
-The script checks formatting, runs all tests offline, reproduces Experiments 01–03 twice, compares the files and checks baseline row counts. It uses a fresh ignored `run-repro.XXXXXX/` directory each time. Under the printed `first/` path, open `run-02/discoveries.md` and `run-03/main/discoveries.md`. The `repeat/` tree holds the comparison run.
+The script checks formatting, runs all tests offline, reproduces Experiments 01–05 including 04b twice, replays the proofs, compares the files and checks baseline counts and observer independence. It uses a fresh ignored `run-repro.XXXXXX/` directory each time. Under the printed `first/` path, open `run-02/discoveries.md` and `run-03/main/discoveries.md`. The `repeat/` tree holds the comparison run.
 
-For individual runs below, change an output name if it already exists. Each experiment can run independently. See the [Codex session guide](AGENTS.md) for the handoff to Experiment 04.
+For individual runs below, change an output name if it already exists. Experiments 01–03 run independently. Experiment 04 uses a completed Experiment 03 directory. Experiment 05 uses the frozen Experiment 04 archive.
+
+## Experiments 04b and 05 — Auxiliary lemmas and abstractions
+
+[Results](docs/experiment-05-results.md) · [Auxiliary lemma protocol and results](docs/experiment-04b.md) · [Extraction and transfer protocol](docs/experiment-05.md)
+
+```sh
+cargo run --locked --release --offline --bin experiment05 -- run-04 run-05
+cargo run --locked --release --offline --bin experiment05 -- --replay run-04 run-05
+```
+
+The driver checks the frozen inputs, measures abstraction on the original main reuse proofs, runs both 04b retries and repeats the measurement. Open `run-05/index.md`, `run-05/comparison.tsv` and `run-05/04b/augmented/open.tsv`. The second command checks the saved proofs and regenerates the analysis without a new proof search.
+
+## Experiment 04 — Proving conjectures
+
+[Results and proof walkthrough](docs/experiment-04-results.md) · [Protocol and certificate format](docs/experiment-04.md)
+
+```sh
+cargo run --release --offline --bin experiment04 -- run-03 run-04
+cargo run --release --offline --bin experiment04 -- --replay run-04
+```
+
+The first command validates both source queues and creates a new output directory. Open `run-04/pilot/index.md` and `run-04/main/index.md` for the three proof searches, their costs and the proof traces. The second command checks the saved proofs in order using only the Experiment 04 archive.
 
 ## Experiment 03 — Discovering equations
 

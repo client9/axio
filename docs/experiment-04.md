@@ -1,44 +1,75 @@
 # Experiment 04 — Proving conjectures
 
-**Proposal** · [Roadmap](ROADMAP.md) · [Input from 03](experiment-03.md) · [Output to 05](experiment-05.md)
+**Protocol v1** · [Measured results](experiment-04-results.md) · [Roadmap](ROADMAP.md) · [Input from 03](experiment-03.md) · [Output to 05](experiment-05.md)
 
 Can a machine turn its own conjectures into checked theorems, including proofs that require independently discovered lemmas?
 
+The original proposal specified three arms and their size and expansion limits. Version 1 fixes the path depth, rewrite orientations, retry policy and certificate format. These choices were made before scoring. The suggested observer milestone was additive commutativity, with possible intermediate results 0 + x = x and S(x) + y = S(x + y). The prover receives none of these examples as instructions.
+
 ## Input and trust boundary
 
-Use [the reproduction command](../README.md#reproduce-all-completed-experiments) or regenerate [Experiment 03 alone](experiment-03-results.md#read-or-reproduce-the-search). Check the root and per-run `COMPLETE` markers. Freeze two separate inputs, one for `run-03/pilot/` and one for `run-03/main/`. Each queue already contains the union of survivors across that run's ranking policies. Keep their IDs, goals and theorem stores separate.
+Use [the reproduction command](../README.md#reproduce-all-completed-experiments) or regenerate [Experiment 03 alone](experiment-03-results.md#read-or-reproduce-the-search). The [importer](../experiments/experiment04/input.rs) requires empty root, pilot and main `COMPLETE` files before searching. It validates both queues before creating a fresh destination. Each queue is the ordered union of survivors across that run’s ranking policies. IDs and theorem stores are local to a mode and arm.
 
-| File in each run | What to load or verify |
+| File in each run | Validation and use |
 |---|---|
-| `config.tsv` | Check the format version, run mode and three-variable scope. |
-| `vocabulary.tsv` | Reconstruct the definitions in ID order. Keep unselected rows needed by dependencies. Check arity, scope and backward references. |
-| `terms.tsv` | Resolve each term ID to its syntax. Exclude occurrence counts and sample groups from proof search. |
-| `proof_queue.tsv` | Preserve queue order. Verify both term IDs against the stored left and right syntax. Expect 327 pilot rows and 1,250 main rows, excluding headers. |
+| `config.tsv` | Version 1, matching mode, three variables, maximum size five |
+| `vocabulary.tsv` | 48 pilot or 385 main definitions in consecutive ID order. Retain unselected dependencies. Check positive arity through two, scope, argument counts and strictly backward calls. |
+| `terms.tsv` | 308 or 9,492 distinct, scoped trees with consecutive IDs, exact sizes and selected callees. Discard occurrences and sample groups. |
+| `proof_queue.tsv` | 327 or 1,250 distinct pairs in increasing candidate order. Check both IDs against their stored syntax. |
 
-Record the source run and file versions with every certificate. Quantify all free variables over natural numbers. Use refuted pairs from `challenges.tsv` only as negative tests. Exclude rankings, observer labels and sampled outputs from the prover and checker. A finite match supplies no axiom. For example, additive commutativity reached the pilot queue only. Leave it absent from the main queue so that the vocabulary comparison remains meaningful.
+Freeze the vocabulary and queue verbatim as `vocabulary.tsv` and `goals.tsv`. Every certificate identifies its input by source format, mode and the 64-bit FNV-1a checksum of these two files concatenated in that order. This identifies the proof inputs across run directories. Replay assumes the frozen definitions and goals as given. The reproduction script also regenerates their source.
 
-Build the checker before the searcher. The checker reads only a versioned definition archive, a goal, its certificate and already checked dependencies. It reconstructs each step and recomputes its conclusion. It must work without sampled outputs or the searcher's mutable state.
+Quantify all free variables over natural numbers. No sampled output, rank, observer label or refutation enters either search or checking. A main refutation from `challenges.tsv` appears only in a negative test.
 
-| Rule | What the checker verifies |
+## Checker and certificates
+
+The [checker](../experiments/experiment04/checker.rs) takes a validated equation, the [definition archive](../experiments/experiment04/syntax.rs), a certificate and the prefix of already checked equations. Its only insertion path checks the complete proof first. It shares syntax and the definition of unfolding with search. It does no matching, goal generation or evaluation.
+
+In each arm, `certificates.txt` contains one block per theorem, separated by a blank line. The header fields are tab-separated, in order `04-v1`, source, arm, theorem ID, candidate ID and induction variable (`-` for direct proofs). Each following line is a node with context, rule and rule arguments separated by tabs. Both node IDs within a proof and theorem IDs within an arm start at zero. References must go strictly backward. Every node must contribute to the final root, whose equation must equal the requested goal in its original orientation.
+
+| Rule and arguments | Reconstructed result |
 |---|---|
-| Equality | Reflexivity, symmetry, transitivity with a matching middle term and congruence at an explicit child position |
-| Substitution | Consistent simultaneous replacement of variables in scope, with well-formed terms of the right arity |
-| Unfolding | Exact direct body, recursive base at zero or recursive step at successor. Substitute prefix, predecessor index and recursive call in their proper slots. |
-| Lemma use | Reference an earlier checked theorem and give the full instantiation and direction. |
-| Natural-number induction | Check the zero case and a successor case with a fresh index. The hypothesis is local to that branch at that index, with all other parameters fixed. Discharge it on exit. |
+| `refl t`, `sym i`, `trans i j` | t = t, reversal, or composition with identical middle terms |
+| `cong i k t` | Replace child k of t by the right side of node i. The old child must equal its left side. |
+| `subst i a b c` | Simultaneously replace the three free variables of node i, once per occurrence. Allowed only outside the step context. |
+| `unfold t` | Instantiate the direct body, recursive base at zero or step at successor. The step receives the prefix, predecessor index and call at that predecessor. |
+| `lemma n lr/rl a b c` | Instantiate earlier theorem n with all three terms and orient the equation as specified. |
+| `ih` | The goal at the fresh index, with every other parameter fixed. Valid only in the step. |
+| `induct i j` | Discharge the base and step after checking their exact conclusions. |
 
-Keep bound induction variables rigid. A substitution step must never specialize a local hypothesis at a different induction index. Reject cycles, forward references, escaping hypotheses and missing subproofs. Store proofs as acyclic graphs with explicit local contexts.
+A direct proof has only `root` nodes. A single induction on position k uses `base` for the goal with zero at k and `step` for the goal with `(s $3)` at k. The fresh index `$3` exists only in the step. Within each context references stay local. Only the root induction rule may consume the two branch conclusions. Blocking all local substitution in the step also prevents specializing derivatives of the hypothesis. Previously checked universal lemmas can still be instantiated there. The checker enforces the 32-node limit on each side of every node.
 
 ## Search and controls
 
-Start with deterministic iterative deepening over rewrite paths. Limit intermediate term size and track visited states with their local assumptions. Try induction variables in positional order. Use only earlier checked theorems for rewriting. In a first implementation let a failed goal wait for a later pass after potential lemmas have been proved.
+Run [the search](../experiments/experiment04/search.rs) independently for each mode and arm. All arms start empty, follow the same queue and receive equal ceilings. There is no transfer across arms or modes.
 
-Compare unfolding alone, unfolding with induction, and induction with lemma reuse. Give each arm the same ordered goals and total state-expansion budget. Start with 10,000 expansions per goal, a size cap of 32 nodes per intermediate term and a shared ceiling of one million expansions per arm. Charge retries to the same ceiling. Freeze limits before scoring. Record expansions, checker work, proof size, dependencies and failures separately.
+| Arm | Rules available | Passes |
+|---|---|---|
+| `unfold` | Defining equations only, under arbitrary term contexts | One |
+| `induction` | Also one induction and exact local hypothesis rewrites | One |
+| `reuse` | Also earlier checked lemmas in the same arm | One plus one retry of still open goals with budget left, in original order |
 
-## What would count as progress?
+1. Try the direct equation. On failure where induction is enabled, try each occurring variable in positional order. Solve the base before the step. Each obligation has its own visited states and rewrite cache.
+2. Use depth-first iterative deepening from one through **six rewrites per path**, separately for each obligation. A state is an ordered pair of terms. Equal sides succeed immediately. Within one depth iteration skip a pair already expanded with at least as much depth remaining. Clear that table between iterations.
+3. Rewrite the left side first, then the right. At a term try unfolding, the exact hypothesis in either direction, then lemmas in theorem order, left-to-right before right-to-left. Visit children in positional order after the root. Keep the first route to each distinct changed term. Hash tables provide lookup only.
+4. A lemma pattern must start with a call or successor, bind every output variable, and never increase size either syntactically or after instantiation. Match repeated variables consistently. Supply zero for unused slots. Unfolding and the hypothesis may grow terms up to the common cap.
+5. Charge one expansion per visited unequal state with positive depth that passes the visited check, including repeated work across iterations. Allow **10,000 expansions per goal**, cumulative across all branches and passes, and **1,000,000 per arm per mode**. Limit each intermediate term to **32 nodes**. Expansions measure states, not the number or cost of pattern matches. A retry spends the remaining allowance. Control arms have no new information for a retry.
+6. Translate a successful path into primitive nodes and replay it before promotion. Log a rejected proposal as `invalid-certificate`, retain its body and error, and stop without marking the run complete.
 
-A useful observer milestone is a proof of additive commutativity. One route uses the intermediate results 0+x=x and S(x)+y=S(x+y). Neither the target nor those lemmas may be inserted into a discovery run. Report whether each was available, attempted and checked. A hand-written proof belongs only in a checker fixture.
+## Evidence and handoff
 
-Publish `goals.tsv`, `attempts.tsv`, certificates, dependency edges and a readable proof trace. Distinguish checked, refuted, exhausted, unattempted and invalid-certificate outcomes. A rejected certificate is a defect to investigate. Exhaustion says nothing about truth.
+Each mode has `config.tsv`, the frozen input files and `index.md`. Each arm has the following records.
 
-Acceptance requires isolated replay of every accepted proof, rejection of deliberately corrupted certificates and evidence that no future lemma entered an earlier proof. Include a regression that tries to replace the induction index by its successor in a local hypothesis. Export only checked equations and their provenance to Experiment 05. Independent Lean replay is a possible later audit.
+| File | Contents |
+|---|---|
+| `attempts.tsv` | Pass, candidate, expansions, status, optional theorem ID, checker node visits, proof body bytes and distinct dependency count |
+| `outcomes.tsv` | One final status per goal with cumulative cost and any theorem ID |
+| `theorems.tsv` | Only checked equations, including original IDs, orientation, pass and induction position |
+| `dependencies.tsv` | One edge per distinct directly cited earlier theorem |
+| `certificates.txt`, `trace.tsv` | Proof instructions and the checker’s reconstructed equation at every node |
+
+`checked` requires successful replay. `exhausted` means the bounded search returned no proof. `unattempted` means no arm budget remained. `refuted` requires a counterexample and stays in Experiment 03’s challenges, outside the survivor queues. No search failure changes the truth status of a conjecture.
+
+Require all completion markers. The separate `--replay` process uses the saved inputs, attempt schedule and proof blocks without invoking search or reading Experiment 03. It checks budget accounting, reconstructs each theorem store from empty and compares all derived records. Reproduction checks expansion counts by rerunning search. [Negative tests](../experiments/experiment04/checker/tests.rs) include replacing the induction index by its successor, and [archive tests](../experiments/experiment04/tests.rs) corrupt saved evidence.
+
+For Experiment 05 use only a replayed arm’s `theorems.tsv` with its mode, configuration, definitions, certificates and dependency edges. Preserve the separate stores and check transitive dependencies before splitting operation families. Independent Lean checking remains open.

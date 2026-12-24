@@ -7,8 +7,9 @@
 | [01 · The primitive recursive search space](experiment-01.md) | Complete | What can exhaustive enumeration reach? | [Measured counts and minimum-cost arguments](../REPORT.md) |
 | [02 · Reusing discoveries](experiment-02.md) | Complete | Which functions earn a cheaper call? | Vocabulary choices, search traces and arithmetic witnesses |
 | [03 · Discovering equations](experiment-03.md) | [Pilot and main complete](experiment-03-results.md) | Which different terms agree, and where does agreement break? | Term archive, candidate equations, counterexamples and ranks |
-| [04 · Proving conjectures](experiment-04.md) | Proposed next | Can Axio find and check derivations using its own lemmas? | Replayable certificates and a dependency graph |
-| [05 · Extracting abstractions](experiment-05.md) | Proposed | Which patterns recur across proved equations? | Templates, source proofs and predictions on unseen operations |
+| [04 · Proving conjectures](experiment-04.md) | [Pilot and main complete](experiment-04-results.md) | Can Axio find and check derivations using its own lemmas? | Replayable certificates and a dependency graph |
+| [04b · Generating auxiliary lemmas](experiment-04b.md) | Complete | Can new intermediate results close open goals? | Plain retry and augmented proofs, with separate costs |
+| [05 · Extracting abstractions](experiment-05.md) | [Exploratory comparison complete](experiment-05-results.md) | Which patterns recur across proved equations? | Templates, source proofs and predictions on unseen operations |
 | [06 · Guiding search](experiment-06.md) | Proposed | Do learned patterns improve discovery on fresh problems? | Budget-matched trials, including failures and negative results |
 
 ## One example across the roadmap
@@ -18,11 +19,11 @@ Consider the program `(rec 2 $0 (s $2))`. Its existence, usefulness and properti
 1. **Generate.** At cost four, the enumerator emitted the program. An observer identified addition from its recurrence.
 2. **Reuse.** A policy counting distinct output values selected it for a discount. Multiplication then appeared at cost six instead of nine. Under an equal definition budget the same policy reached fewer sampled behaviors overall, 630 versus 666.
 3. **Conjecture.** Both searches grouped `(f39 $0 $1)` with `(f39 $1 $0)`. The pilot shortlisted the equation. In the richer vocabulary its best rank was 118, outside the top 100.
-4. **Prove.** A checker could verify an induction proof that depends on earlier, independently established lemmas.
-5. **Generalize.** If another binary operation has a proof of the same form of equation, a common template could capture the repeated operation and swapped inputs.
+4. **Prove.** The pilot proved commutativity on a retry. Theorem 286 cites the earlier zero and successor cases, theorems 88 and 49. The main queue omitted the goal.
+5. **Generalize.** Experiment 05 extracted a different pattern from four checked equations. Applying the same operation twice allowed the two trailing inputs to exchange places.
 6. **Apply.** A fresh search could prioritize instances of that template and measure the additional theorems proved per budget.
 
-Steps 4–6 are illustrations. They must never become built-in search goals. A run that uncovers a different law, rejects a conjecture or shows no benefit from a policy is informative.
+Step 6 remains an illustration. None of these examples may become built-in search goals. A run that uncovers a different law, rejects a conjecture or shows no benefit from a policy is informative.
 
 ## Order of work and decision points
 
@@ -33,7 +34,7 @@ Steps 4–6 are illustrations. They must never become built-in search goals. A r
 | 05, first extraction and then transfer | Every template reconstructs its supporting equations. There are independent operations available for testing. | Report insufficient evidence if support comes only from aliases or a single operation. |
 | 06, first a fixed comparison and then replication | A fresh suite and all budgets are frozen before comparing policies. | Report ties and losses. Keep the baseline as the default until an advantage replicates. |
 
-The next proposed change is an isolated certificate checker for Experiment 04. Keep the pilot and main conjecture archives separate so the effect of vocabulary on available lemmas remains visible.
+Experiment 04 replayed 327 pilot and 1,117 main proofs in the reuse arms. The frozen main queue had 133 open goals. [Experiment 04b](experiment-04b.md) closed 103 more with auxiliary lemmas. Experiment 05 found 20 additional cross-family patterns. Matched transfer fell from 128 to 124 checked predictions in 434 attempts. [Experiment 06](experiment-06.md) needs a fresh suite and a control that changes enough templates to be informative. Keep the original baseline.
 
 ## Rules shared by the proposed experiments
 

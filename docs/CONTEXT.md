@@ -2,7 +2,7 @@
 
 ## Project context for Codex
 
-[Experiment 01](experiment-01.md) specifies the full-cost baseline. [Experiment 02](experiment-02.md) records the vocabulary selection trials, arithmetic witnesses and search log format. [Experiment 03](experiment-03-results.md) records the candidate equations, rankings and counterexamples. Proof search and later stages remain proposals.
+[Experiment 01](experiment-01.md) specifies the full-cost baseline. [Experiment 02](experiment-02.md) records the vocabulary selection trials, arithmetic witnesses and search log format. [Experiment 03](experiment-03-results.md) records the candidate equations, rankings and counterexamples. [Experiment 04](experiment-04-results.md) records checked proofs and their dependencies. [Experiment 05](experiment-05-results.md) compares abstraction before and after [auxiliary lemma generation](experiment-04b.md). Guided search remains a proposal.
 
 The [research roadmap](ROADMAP.md) connects function discovery to [equation discovery](experiment-03.md), proofs, abstraction and guided search.
 
@@ -108,7 +108,7 @@ A search can reach familiar operations sooner while generating fewer different b
 
 The pilot and main searches enumerated terms over frozen vocabularies and compared their output vectors. The main run refuted 413,016 apparent equations by expanding the grid from 0–1 to 0–2. A larger check left 1,250 shortlisted conjectures, including multiplicative commutativity and additive associativity. The [results](experiment-03-results.md) show how adding operations changed the ranks of familiar laws.
 
-## Research directions after Experiment 03
+## Research directions after Experiment 05
 
 ### Testing convergence
 
@@ -116,7 +116,9 @@ Once the effect of the call price is understood, vary the primitives, recursion 
 
 ### From sampled equations to proofs
 
-Group expressions with matching outputs to propose equations. A future symbolic evaluator could unfold definitions over the same expression trees. Rewriting and induction could then establish equations for all inputs. For addition, a natural proof of commutativity uses two intermediate results, 0 + x = x and S(x) + y = S(x + y). A discovery experiment would have to generate these lemmas independently.
+Experiment 04 used unfolding, rewriting and induction to check all 327 pilot conjectures and 1,117 of 1,250 main conjectures with lemma reuse. The pilot proved additive commutativity by combining two previously checked cases. The [proof walkthrough](experiment-04-results.md#how-commutativity-emerged) traces their dependencies.
+
+The extension proved 103 more main goals. Twenty additional patterns met the family criterion, but the number of checked transfer predictions fell by four at equal attempt counts. The [comparison](experiment-05-results.md) separates extraction from transfer.
 
 A proof checker must keep the induction hypothesis local to the current argument. Treating it as a theorem available at every argument would let the prover assume its conclusion. Lean could eventually check exported proofs independently.
 
