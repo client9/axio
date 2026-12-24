@@ -43,6 +43,8 @@ Open `run-06a/checks.tsv`, `run-06a/counts.tsv` and `run-06a/pool.tsv`.
 
 ## Next decision
 
+The [version 2 draft](experiment-06-v2.md) takes the first choice below.
+
 Suite A is open, so any later change makes its use exploratory. A new protocol version is needed before another comparison. It has two main choices.
 
 1. **Test shape preference.** Accept that support ranks shapes. Compare the learned ranking of strata with random rankings of the strata of each size. This asks whether shapes learned from old operations carry over to new ones.
