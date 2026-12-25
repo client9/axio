@@ -74,4 +74,4 @@ All finished before any outcome was read. A second full run matched byte for byt
 
 Combine the two findings. Experiment 07 showed that well-chosen blocks go far on little effort, and that no rule could choose them from candidates that were mostly repeats. This search supplies far better candidates for the same effort.
 
-The natural next test is Experiment 07's loop on this search, with hand-picked, random and no-keeping arms first. If random blocks now climb, keeping things may matter more than choosing them. If only hand-picked climbs, choosing is still the bottleneck. Fix the fuel problem first, as a new version with its own safety check.
+The natural next test is Experiment 07's loop on this search, with hand-picked, random and no-keeping arms first. If random blocks now climb, keeping things may matter more than choosing them. If only hand-picked climbs, choosing is still the bottleneck. Fix the fuel problem first, as a new version with its own safety check. [Experiment 09](experiment-09.md) drafts both steps.
