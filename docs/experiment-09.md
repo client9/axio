@@ -1,6 +1,6 @@
 # Experiment 09 — The loop on a better search
 
-**Frozen protocol. The fix passes its safety check and the loop is calibrated. Seeds 9100 to 9119 had not run when this was committed** · [Roadmap](ROADMAP.md) · [Experiment 08 results](experiment-08-results.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
+**Frozen protocol. The fix passes its safety check and the loop is calibrated. Seeds 9100 to 9119 had not run when this was committed** · [Results](experiment-09-results.md) · [Roadmap](ROADMAP.md) · [Experiment 08 results](experiment-08-results.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
 
 If Axio searches without repeats, does keeping building blocks help, and does it matter which ones are kept?
 
