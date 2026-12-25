@@ -75,6 +75,8 @@ python3 -I scripts/verify07v2.py run-07v2
 
 ## Next decision
 
+[The study](experiment-07-study.md) proposed below has been run. Its best measure failed on the next round.
+
 I would not freeze a third rule straight away. Two rules chosen by argument have failed for the same reason, and that reason was visible in round 1 alone.
 
 A cheaper step is an openly exploratory study of round 1. Compare many name-free measures by where they rank the blocks that hand-picked used. Measures that weigh rarity are the natural place to start, for example by giving less credit for a target that many candidates can reach. The study would produce a hypothesis and no claim. The unused language could then test one chosen measure properly.

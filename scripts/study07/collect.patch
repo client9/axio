@@ -1,0 +1,99 @@
+--- a/experiments/experiment07v2/climb.rs
++++ b/experiments/experiment07v2/climb.rs
+@@ -365,3 +365,86 @@
+     let quiet = |n: usize| !reached.contains(&n);
+     (2..rounds).find(|&n| quiet(n) && quiet(n + 1))
+ }
++
++/// Exploratory. For each candidate of one round, what a trial reaches, and
++/// which listed functions one more full round reaches with it kept.
++pub fn study(first: &[&str], s: &Settings, out: &std::path::Path) -> Result<(), Fail> {
++    use std::fmt::Write;
++    let mut store = search::arena();
++    let mut known: HashMap<Behavior, Known> = HashMap::new();
++    let mut ids: Vec<FuncId> = vec![];
++    let mut last = None;
++    let mut had: Vec<bool> = vec![false; PANEL.len()];
++    for step in 0..=usize::from(!first.is_empty()) {
++        if step == 1 {
++            for name in first {
++                let p = PANEL.iter().find(|p| p.name == *name).unwrap();
++                let mut hits: Vec<_> = known.iter().filter(|(b, k)| p.fits(b, store.definition(k.id).arity(), s.grid)).collect();
++                hits.sort_by_key(|(_, k)| (k.cost, k.order));
++                ids.push(hits[0].1.id);
++            }
++        }
++        let found = search::search(&store, &ids, s.budget)?;
++        let outputs = search::observe(&found, s.grid, s.fuel);
++        for (h, p) in had.iter_mut().zip(PANEL) {
++            *h = *h || reference(p, &found, &outputs, s)?.is_some();
++        }
++        let mut here = HashSet::new();
++        let mut targets = HashSet::new();
++        for (&(f, cost), o) in found.emitted.iter().zip(&outputs) {
++            let Some(o) = o else { continue };
++            if !search::uses_all_inputs(o, found.arena.definition(f).arity(), s.grid) || !here.insert(o.clone()) { continue; }
++            if cost == found.complete { targets.insert(o.clone()); }
++            let order = known.len();
++            if let Some(k) = known.get_mut(o) { k.cost = k.cost.min(cost); } else {
++                let id = search::copy(&found.arena, &mut store, f)?;
++                known.insert(o.clone(), Known { id, cost, order });
++            }
++        }
++        let size = found.emitted.iter().take_while(|x| x.1 + s.gap <= found.complete).count();
++        last = Some((targets, size));
++    }
++    let (targets, size) = last.unwrap();
++    let mut list: Vec<_> = known.iter().filter(|(_, k)| !ids.contains(&k.id)).collect();
++    list.sort_by_key(|(_, k)| (k.cost, k.order));
++    list.truncate(s.candidates);
++    let one = |i: usize| {
++        let mut with = ids.clone();
++        with.push(list[i].1.id);
++        let t = search::search(&store, &with, size).unwrap();
++        let mut reached = HashSet::new();
++        for &(f, _) in &t.emitted {
++            if let Some(o) = search::outputs(&t.arena, f, s.grid, s.fuel) {
++                if search::uses_all_inputs(&o, t.arena.definition(f).arity(), s.grid) { reached.insert(o); }
++            }
++        }
++        let full = search::search(&store, &with, s.budget).unwrap();
++        let outs: Vec<_> = full.emitted.iter().map(|&(f, _)| search::outputs(&full.arena, f, s.grid, s.fuel)).collect();
++        let new: Vec<&str> = PANEL.iter().zip(&had).filter(|(p, h)| p.group != crate::landmarks::Group::Helper && !**h && reference(p, &full, &outs, s).unwrap().is_some()).map(|(p, _)| p.name).collect();
++        (reached, new)
++    };
++    let all = search::parallel(list.len(), one);
++    let mut index: HashMap<Behavior, usize> = HashMap::new();
++    let mut table = String::new();
++    let join = |o: &[u64]| o.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
++    let mut rows = String::new();
++    for (i, (reached, new)) in all.iter().enumerate() {
++        let mut r: Vec<_> = reached.iter().collect();
++        r.sort();
++        let mut nums = vec![];
++        for o in r {
++            let n = index.len();
++            let k = *index.entry(o.clone()).or_insert_with(|| {
++                writeln!(table, "{}\t{}\t{}", join(o), u8::from(known.contains_key(o)), u8::from(targets.contains(o))).unwrap();
++                n
++            });
++            nums.push(k.to_string());
++        }
++        let (o, k) = list[i];
++        writeln!(rows, "{i}\t{}\t{}\t{}\t{}\t{}", k.cost, search::standalone(&store, k.id)?, join(o), new.join(","), nums.join(","))?;
++    }
++    std::fs::create_dir(out)?;
++    std::fs::write(out.join("behaviors.tsv"), table)?;
++    std::fs::write(out.join("candidates.tsv"), rows)?;
++    Ok(())
++}
+--- a/experiments/experiment07v2/main.rs
++++ b/experiments/experiment07v2/main.rs
+@@ -317,6 +317,7 @@
+     match args.as_slice() {
+         ["calibrate", out, changes @ ..] => calibrate(&open(changes)?, Path::new(out)),
+         // The main rule's total trial cost. Nothing about its choices.
++        ["study", out, first @ ..] => climb::study(first, &Settings::parse(PLAN, &[])?, Path::new(out)),
+         ["cost", changes @ ..] => {
+             let s = open(changes)?;
+             println!("trial definitions {}", climb(&Rule::Shortening, &s)?.effort);
