@@ -1,6 +1,6 @@
 # Experiment 06 v3 — Do learned shapes transfer, with budgets set per suite?
 
-**Protocol v3, frozen 2026-12-24 before any arm ran on a suite** · [Suite A results](experiment-06-v3-results.md) · [Version 4 draft](experiment-06-v4.md) · [Version 2](experiment-06-v2.md) · [Version 2 results](experiment-06-v2-results.md) · [Roadmap](ROADMAP.md)
+**Protocol v3, frozen 2026-12-24 before any arm ran on a suite** · [Suite A results](experiment-06-v3-results.md) · [Version 4](experiment-06-v4.md) · [Version 2](experiment-06-v2.md) · [Version 2 results](experiment-06-v2-results.md) · [Roadmap](ROADMAP.md)
 
 Version 3 keeps the question, arms, seeds, shape scores, passes, stop checks, primary outcome and three conditions of version 2. It changes how budgets are set and what makes a suite inconclusive. Rules not mentioned here carry over.
 

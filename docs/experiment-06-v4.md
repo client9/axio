@@ -1,6 +1,6 @@
 # Experiment 06 v4 — Do learned shapes help while they last?
 
-**Protocol v4, frozen before suite B was opened. Checked on the old operations and suite A** · [Version 3](experiment-06-v3.md) · [Version 3 results](experiment-06-v3-results.md) · [Roadmap](ROADMAP.md)
+**Protocol v4, frozen before suite B was opened. Checked on the old operations and suite A** · [Suite B results](experiment-06-v4-results.md) · [Version 3](experiment-06-v3.md) · [Version 3 results](experiment-06-v3-results.md) · [Roadmap](ROADMAP.md)
 
 Do learned shapes lead to more checked mathematics than randomly ordered shapes, at a budget small enough that the templates still have shapes to offer?
 

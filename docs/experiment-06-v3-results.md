@@ -72,7 +72,7 @@ One full run takes about 33 minutes on ten cores, so `scripts/reproduce.sh` leav
 
 ## Next decision
 
-The [version 4 draft](experiment-06-v4.md) proposes the suite B test described below.
+[Version 4](experiment-06-v4.md) ran the suite B test described below. See [its results](experiment-06-v4-results.md).
 
 The early lead is a hypothesis, not a finding. It came from looking at suite A after the verdict. Suite B can test it once, under a new version frozen beforehand.
 
