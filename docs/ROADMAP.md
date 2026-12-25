@@ -11,6 +11,7 @@
 | [04b · Generating auxiliary lemmas](experiment-04b.md) | Complete | Can new intermediate results close open goals? | Plain retry and augmented proofs, with separate costs |
 | [05 · Extracting abstractions](experiment-05.md) | [Exploratory comparison complete](experiment-05-results.md) | Which patterns recur across proved equations? | Templates, source proofs and predictions on unseen operations |
 | [06 · Guiding search](experiment-06.md) | [v1 suite A uninformative](experiment-06-results.md), [v2 suite A inconclusive](experiment-06-v2-results.md), [v3 suite A does not support transfer](experiment-06-v3-results.md), [v4 suite B meets the rule, with a thin lead over common shapes](experiment-06-v4-results.md) | Do learned patterns improve discovery on fresh problems? | Budget-matched trials, including failures and negative results |
+| [07 · Climbing or stalling](experiment-07.md) | Draft for review | If Axio repeatedly picks its own building blocks, how far does it get before it stalls? | Kept functions, new ground per round, landmarks and causes of stalling |
 
 ## One example across the roadmap
 
