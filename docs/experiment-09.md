@@ -1,10 +1,10 @@
 # Experiment 09 — The loop on a better search
 
-**Protocol draft. The fix passes its safety check and the loop is calibrated. Not frozen. Seeds 9100 to 9119 have not run** · [Roadmap](ROADMAP.md) · [Experiment 08 results](experiment-08-results.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
+**Frozen protocol. The fix passes its safety check and the loop is calibrated. Seeds 9100 to 9119 had not run when this was committed** · [Roadmap](ROADMAP.md) · [Experiment 08 results](experiment-08-results.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
 
 If Axio searches without repeats, does keeping building blocks help, and does it matter which ones are kept?
 
-Every number below is a design choice or a prediction unless labelled as measured.
+Every number below is a design choice or a prediction unless labelled as measured. Any change after the freeze needs a new version.
 
 ## Why this question
 
@@ -125,6 +125,17 @@ Ties count against a yes in both. If keeping made no difference, 15 or more of 2
 5. Commit the protocol, code and settings.
 6. Run all arms once. Pass an identical repeat and the independent evaluator before reading outcomes.
 7. Publish the result whichever way it falls.
+
+## Commands
+
+```sh
+cargo run --locked --release --offline --bin experiment09 -- safety 20000000
+cargo run --locked --release --offline --bin experiment09 -- calibrate 200000
+cargo run --locked --release --offline --bin experiment09 -- run run-09
+python3 -I scripts/verify09.py run-09
+```
+
+The first repeats the safety check and needs about 8 GB of memory. The third needs a new directory.
 
 ## Known weak points
 

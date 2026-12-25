@@ -15,6 +15,9 @@ use climb::{climb, Rule, Settings};
 use landmarks::PANEL;
 use observer::Observer;
 use search::{Fail, Limits, Mode, Search, Tests};
+use std::fmt::Write;
+use std::fs;
+use std::path::Path;
 use std::time::Instant;
 
 type Result<T> = std::result::Result<T, Fail>;
@@ -243,13 +246,145 @@ fn calibrate(effort: usize) -> Result<()> {
     Ok(())
 }
 
+/// Set when the protocol, code and settings are committed.
+const FROZEN: bool = true;
+const EFFORT: usize = 200_000;
+const SEEDS: std::ops::Range<u64> = 9100..9120;
+const KEEPING_WINS: usize = 15;
+const CHOOSING_WINS: usize = 19;
+
+/// Random arms that beat no keeping, random arms that hand-picked beats, and
+/// the two answers. Ties count against both.
+fn decide(random: &[usize], hand: usize, none: usize) -> (usize, usize, bool, bool) {
+    let helped = random.iter().filter(|&&r| r > none).count();
+    let beaten = random.iter().filter(|&&r| hand > r).count();
+    (
+        helped,
+        beaten,
+        helped >= KEEPING_WINS,
+        beaten >= CHOOSING_WINS,
+    )
+}
+
+/// First match of every listed and fresh function. `-` when never reached.
+fn references<'a>(
+    hits: impl Iterator<Item = Option<(usize, &'a observer::Hit)>>,
+) -> Result<String> {
+    let mut table = String::from("function\tgroup\tround\tcost\tdefinition\n");
+    for (i, (h, p)) in hits.zip(observer::everything()).enumerate() {
+        if p.group == landmarks::Group::Helper {
+            continue;
+        }
+        let group = if i < PANEL.len() {
+            format!("{:?}", p.group)
+        } else {
+            "Fresh".into()
+        };
+        match h {
+            Some((round, h)) => writeln!(
+                table,
+                "{}\t{group}\t{round}\t{}\t{}",
+                p.name, h.cost, h.text
+            )?,
+            None => writeln!(table, "{}\t{group}\t-\t-\t-", p.name)?,
+        }
+    }
+    Ok(table)
+}
+
+fn run(out: &Path) -> Result<()> {
+    if !FROZEN {
+        return Err("not frozen".into());
+    }
+    fs::create_dir(out)?;
+    let s = plan(EFFORT);
+    fs::write(out.join("config.txt"), format!("rounds {}\neffort {}\nkeep {}\ncandidates {}\n{:?}\nseeds {SEEDS:?}\nchecks {:?}\nlandmark fuel {}\nkeeping wins {KEEPING_WINS}\nchoosing wins {CHOOSING_WINS}\nhand {HAND:?}\n", s.rounds, s.effort, s.keep, s.candidates, s.tests, observer::CHECKS, observer::FUEL))?;
+    let mut summary = String::from("arm\tlandmarks\tbasic\tfresh\tstall_round\n");
+    let mut random = vec![];
+    let mut hand = 0;
+    let arms = std::iter::once(("hand".to_string(), Rule::Hand(HAND)))
+        .chain(SEEDS.map(|n| (format!("random-{n}"), Rule::Random(n))));
+    for (name, rule) in arms {
+        let c = climb(&rule, &s)?;
+        let dir = out.join(&name);
+        fs::create_dir(&dir)?;
+        fs::write(
+            dir.join("references.tsv"),
+            references(c.hits.iter().map(|h| h.as_ref().map(|(n, h)| (*n, h))))?,
+        )?;
+        let mut kept = String::from("after_round\tcost\tfunction\tcopies_rechecked\tcopies_wrong\tcopies_unsettled\tdefinition\n");
+        for k in &c.kept {
+            let note = if k.note.is_empty() { "-" } else { k.note };
+            let [n, wrong, open] = k.recheck;
+            writeln!(
+                kept,
+                "{}\t{}\t{note}\t{n}\t{wrong}\t{open}\t{}",
+                k.round,
+                k.cost,
+                old::standalone(&c.store, k.id)?
+            )?;
+        }
+        fs::write(dir.join("kept.tsv"), kept)?;
+        let mut rounds =
+            String::from("round\teffort\tcomplete_cost\tdistinct\tdefinitions\tfailed\treplaced\n");
+        for (i, t) in c.tallies.iter().enumerate() {
+            writeln!(
+                rounds,
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                i + 1,
+                t.effort,
+                t.complete,
+                t.distinct,
+                t.definitions,
+                t.failed,
+                t.replaced
+            )?;
+        }
+        fs::write(dir.join("rounds.tsv"), rounds)?;
+        let stall = c.stall().map_or("-".into(), |n| n.to_string());
+        writeln!(
+            summary,
+            "{name}\t{}\t{}\t{}\t{stall}",
+            c.landmarks(),
+            c.basics(),
+            c.fresh()
+        )?;
+        match rule {
+            Rule::Hand(_) => hand = c.landmarks(),
+            Rule::Random(_) => random.push(c.landmarks()),
+        }
+    }
+    let (_, seen) = plain_search(Mode::Full, s.effort * s.rounds, settings())?;
+    fs::create_dir(out.join("no-keeping"))?;
+    fs::write(
+        out.join("no-keeping/references.tsv"),
+        references(seen.hits.iter().map(|h| h.as_ref().map(|h| (1, h))))?,
+    )?;
+    let found = || seen.hits.iter().zip(PANEL).filter(|(h, _)| h.is_some());
+    let none = found().filter(|(_, p)| p.is_landmark()).count();
+    let basic = found()
+        .filter(|(_, p)| p.group == landmarks::Group::Basic)
+        .count();
+    let fresh = seen.hits[PANEL.len()..]
+        .iter()
+        .filter(|h| h.is_some())
+        .count();
+    writeln!(summary, "no-keeping\t{none}\t{basic}\t{fresh}\t-")?;
+    fs::write(out.join("summary.tsv"), summary)?;
+    let (helped, beaten, keeping, choosing) = decide(&random, hand, none);
+    fs::write(out.join("decision.tsv"), format!("no_keeping\thand\trandom_above_no_keeping\trandom_below_hand\tkeeping_helps\tchoosing_matters\n{none}\t{hand}\t{helped}\t{beaten}\t{keeping}\t{choosing}\n"))?;
+    fs::write(out.join("COMPLETE"), "")?;
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
         ["safety", effort] => safety(effort.parse()?, true),
         ["safety", effort, "unfixed"] => safety(effort.parse()?, false),
+        ["run", out] => run(Path::new(out)),
         ["calibrate", effort] => calibrate(effort.parse()?),
-        _ => Err("usage: experiment09 safety EFFORT [unfixed] | calibrate EFFORT".into()),
+        _ => Err("usage: experiment09 run OUT | safety EFFORT [unfixed] | calibrate EFFORT".into()),
     }
 }

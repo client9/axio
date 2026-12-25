@@ -164,3 +164,12 @@ fn fresh_functions_are_what_they_say() {
     assert_eq!(value("floor_of_third", 11, 0), 3);
     assert_eq!([6, 7].map(|x| value("collatz_step", x, 0)), [3, 22]);
 }
+
+#[test]
+fn the_decision_counts_ties_against_both_answers() {
+    let random = |high: usize| [vec![3; high], vec![2; 20 - high]].concat();
+    assert_eq!(decide(&random(15), 9, 2), (15, 20, true, true));
+    assert_eq!(decide(&random(14), 9, 2), (14, 20, false, true));
+    assert_eq!(decide(&random(1), 3, 2), (1, 19, false, true));
+    assert_eq!(decide(&random(2), 3, 2), (2, 18, false, false));
+}
