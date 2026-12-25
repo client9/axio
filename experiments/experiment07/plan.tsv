@@ -1,0 +1,12 @@
+key	value
+frozen	false
+rounds	6
+definitions_per_round	60000
+kept_per_round	2
+shortlist	100
+grid_max	5
+fuel	100000
+basic_check_max	8
+unary_landmark_check_max	30
+binary_landmark_check_max	12
+landmark_fuel	250000000
