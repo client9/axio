@@ -1,6 +1,6 @@
 # Experiment 08 — Search without repeats
 
-**Frozen protocol. Stage 1 passes. Stage 2 had not run and no landmark had been checked when this was committed** · [Roadmap](ROADMAP.md) · [Experiment 07 study](experiment-07-study.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
+**Frozen protocol. Stage 1 passes. Stage 2 had not run and no landmark had been checked when this was committed** · [Results](experiment-08-results.md) · [Roadmap](ROADMAP.md) · [Experiment 07 study](experiment-07-study.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
 
 If Axio builds on only one version of each thing it has found, does the same effort get past basic arithmetic?
 
