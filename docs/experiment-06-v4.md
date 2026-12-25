@@ -1,6 +1,6 @@
 # Experiment 06 v4 — Do learned shapes help while they last?
 
-**Protocol v4, draft. Not implemented, frozen or run** · [Version 3](experiment-06-v3.md) · [Version 3 results](experiment-06-v3-results.md) · [Roadmap](ROADMAP.md)
+**Protocol v4, frozen before suite B was opened. Checked on the old operations and suite A** · [Version 3](experiment-06-v3.md) · [Version 3 results](experiment-06-v3-results.md) · [Roadmap](ROADMAP.md)
 
 Do learned shapes lead to more checked mathematics than randomly ordered shapes, at a budget small enough that the templates still have shapes to offer?
 
@@ -57,6 +57,26 @@ The frequent condition may decide the result. On suite A the frequent arm had ne
 3. Rehearse on the old operations, without learned or frequent proof search. The first budget should be accepted as before.
 4. Run the full program on suite A as a development check. The accepted budget should be 2,000,000. The random arms should match the version 3 round at that budget event for event. Learned, frequent and key arms should match the start of their version 3 runs until the last goal, which may be cut short. This is the first full-scale use of the doubling rule in version 4 and is not evidence for the hypothesis.
 5. Confirm that `suite-b` refuses to run before the freeze and creates no files.
+
+### Checks measured before the freeze
+
+- **Old operations.** The first budget of 500,000 was accepted. The shared stage and all 41 arms gave the same events as version 3. No learned or frequent order entered proof search.
+- **Suite A, development only.** The rule accepted 2,000,000 expansions with a random median of 1,168 candidates. The shared stage and the random arms in all three rounds matched version 3 event for event. The 21 other arms matched the start of their version 3 runs until the last goal, which the smaller budget cut short in each case.
+- **Template supply.** Suite A offers 4,636 first-pass candidates of matched shapes. Learned arms took 3,253 to 3,581 of them, so none ran out.
+- **Proofs.** Both runs replayed. The second evaluator tested 43,459 equations from the old operations and 15,864 from suite A without a failure.
+- **Seal.** `suite-b` refused to run and created no files.
+
+The program reports `helps` for suite A. That was known in advance from the version 3 milestones, and it is not evidence. Suite A took about seven minutes.
+
+## Run the implementation
+
+```sh
+cargo run --locked --release --offline --bin experiment06v4 -- rehearse run-05 run-06v4-old
+cargo run --locked --release --offline --bin experiment06v4 -- develop run-05 run-06v4-dev
+cargo run --locked --release --offline --bin experiment06v4 -- suite-b run-05 run-06v4b
+```
+
+Put `--replay` before a command to replay its saved run. `suite-b` runs only when [the settings](../experiments/experiment06v4/plan.tsv) say `frozen true`.
 
 ## The run
 
