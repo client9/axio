@@ -1,5 +1,5 @@
 key	value
-frozen	false
+frozen	true
 rounds	6
 definitions_per_round	60000
 kept_per_round	2
@@ -10,3 +10,12 @@ basic_check_max	8
 unary_landmark_check_max	30
 binary_landmark_check_max	12
 landmark_fuel	250000000
+random_arms	20
+random_arms_to_exceed	19
+random_seed_first	7000
+follow_up_factor	4
+law_term_size	5
+law_grid_max	3
+law_fuel	10000
+law_expansions	20000
+law_expansions_per_goal	200

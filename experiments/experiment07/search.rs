@@ -182,32 +182,51 @@ pub fn outputs(a: &Arena, f: FuncId, max: u64, fuel: u64) -> Option<Vec<u64>> {
     }
 }
 
-/// Evaluate every definition on several threads. The order is fixed.
-pub fn observe(found: &Found, max: u64, fuel: u64) -> Vec<Option<Vec<u64>>> {
+/// A definition with everything it calls, renumbered from zero. The last
+/// entry is the definition itself.
+pub fn standalone(a: &Arena, f: FuncId) -> Result<String, Fail> {
+    let mut own = arena();
+    copy(a, &mut own, f)?;
+    let texts: Vec<_> = own.ids().map(|id| own.render(id)).collect();
+    Ok(texts.join(" ; "))
+}
+
+/// Run jobs on several threads. Results keep the order of the jobs.
+pub fn parallel<T: Send>(jobs: usize, work: impl Fn(usize) -> T + Sync) -> Vec<T> {
     let next = AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let mut all: Vec<Option<Vec<u64>>> = vec![None; found.emitted.len()];
-    let parts: Vec<Vec<(usize, Option<Vec<u64>>)>> = std::thread::scope(|scope| {
-        let work = || {
-            let mut mine = Vec::new();
-            loop {
-                let start = next.fetch_add(64, Ordering::Relaxed);
-                if start >= found.emitted.len() {
-                    return mine;
-                }
-                let end = (start + 64).min(found.emitted.len());
-                for (i, &(f, _)) in found.emitted[start..end].iter().enumerate() {
-                    mine.push((start + i, outputs(&found.arena, f, max, fuel)));
-                }
+    let run = || {
+        let mut mine = Vec::new();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            if i >= jobs {
+                return mine;
             }
-        };
-        let handles: Vec<_> = (0..threads).map(|_| scope.spawn(work)).collect();
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
+            mine.push((i, work(i)));
+        }
+    };
+    let mut all: Vec<(usize, T)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads).map(|_| scope.spawn(run)).collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().unwrap())
+            .collect()
     });
-    for (i, value) in parts.into_iter().flatten() {
-        all[i] = value;
-    }
-    all
+    all.sort_unstable_by_key(|x| x.0);
+    all.into_iter().map(|x| x.1).collect()
+}
+
+/// Evaluate every definition. The order is fixed.
+pub fn observe(found: &Found, max: u64, fuel: u64) -> Vec<Option<Vec<u64>>> {
+    const BLOCK: usize = 64;
+    let blocks: Vec<_> = found.emitted.chunks(BLOCK).collect();
+    let one = |i: usize| -> Vec<_> {
+        blocks[i]
+            .iter()
+            .map(|&(f, _)| outputs(&found.arena, f, max, fuel))
+            .collect()
+    };
+    parallel(blocks.len(), one).concat()
 }
 
 /// Whether the outputs change with every input somewhere on the grid.

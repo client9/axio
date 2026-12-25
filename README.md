@@ -6,7 +6,7 @@ The [research roadmap](docs/ROADMAP.md) connects function discovery to [equation
 
 **Status:** Experiments 01–05 are complete, including 04b. [Experiment 06](docs/experiment-06.md) ran suite A, which was [uninformative](docs/experiment-06-results.md): a stop check failed before any proof search. [Version 2](docs/experiment-06-v2.md) ended suite A as [inconclusive](docs/experiment-06-v2-results.md) because the shared proof stage ran out of budget. [Version 3](docs/experiment-06-v3.md) completed suite A, where [learned shapes did not meet the decision rule](docs/experiment-06-v3-results.md). [Version 4](docs/experiment-06-v4.md) ran the one test on suite B, where [learned shapes met the decision rule](docs/experiment-06-v4-results.md). They clearly beat random shapes but barely beat common ones, and the result has not been replicated.
 
-The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04`, `--bin experiment05`, `--bin experiment06`, `--bin experiment06v2`, `--bin experiment06v3` or `--bin experiment06v4`. Plain `cargo run` defaults to Experiment 01.
+The shared Rust library lives in [src/](src/). Each directory in [experiments/](experiments/) contains one executable registered in [Cargo.toml](Cargo.toml). Select it with `--bin experiment01`, `--bin experiment02`, `--bin experiment03`, `--bin experiment04`, `--bin experiment05`, `--bin experiment06`, `--bin experiment06v2`, `--bin experiment06v3`, `--bin experiment06v4` or `--bin experiment07`. Plain `cargo run` defaults to Experiment 01.
 
 ## Reproduce all completed experiments
 

@@ -1,6 +1,6 @@
 # Experiment 07 — Can Axio climb, or does it stall?
 
-**Protocol draft for review. The loop, hand-picked arm and random arm are implemented and calibrated. Nothing is frozen, and no other rule is implemented** · [Roadmap](ROADMAP.md) · [Experiment 02](experiment-02.md) · [Experiment 06 results](experiment-06-v4-results.md)
+**Protocol v1, frozen 2026-12-25 before the full run. Only the hand-picked arm and two spare random arms had run at full size** · [Roadmap](ROADMAP.md) · [Experiment 02](experiment-02.md) · [Experiment 06 results](experiment-06-v4-results.md)
 
 If Axio repeatedly chooses its own building blocks, how far does it get before it stalls, and does the choosing rule matter?
 
@@ -36,7 +36,11 @@ Functions have at most two inputs. Observe behaviors on 0–5 with 100,000 fuel.
 
 Ties go to the lower cost, then the lower ID.
 
-**Laws.** For each shortlisted function, form equations over zero, successor, three variables and that function, using terms of up to five nodes. Try to prove those that hold on 0–2 with the Experiment 04 search and checker, under the same limit for every function. The prover may use theorems about functions kept earlier. Count the checked equations that are not substitution instances of one another.
+**Laws.** For each shortlisted function, form equations over zero, successor, three variables and that function, using terms of up to five nodes. Take those that hold on 0–3 with 10,000 fuel per evaluation, in order of size. Leave out single unfoldings of the definition. Try to prove each with the Experiment 04 search and checker, at 200 expansions per goal and 20,000 per function. Retry open goals while the last pass proved something, because a lemma can be larger than the goal that needs it. The prover may use theorems about functions kept earlier. The score is the number of checked equations that are not substitution instances of one another.
+
+**Usage.** Take the cheapest construction of each behavior that is new in the round. Count calls to each shortlisted behavior, expanding called functions but not kept ones.
+
+**Random.** Seeds 7000 to 7019.
 
 **Hand-picked is a ceiling, not a discovery.** It uses human knowledge on purpose. If good choices made by a person also stall, the choosing rule is not the problem. It gets the same budget and may keep only functions that its own search has generated.
 
@@ -112,9 +116,18 @@ Only the hand-picked arm and random seeds 9000 and 9001 have run. These figures 
 
 At 60,000 and two blocks per round, this rule says both random arms stall at round 2 and hand-picked does not stall. It is not perfect. With one block per round, hand-picked went three rounds without a new listed function and then reached three more, so a pause can look like a stall.
 
+**Other rules.** Laws, variety, usage and cheapest have run only in small tests. Scoring the first shortlist of 100 functions for laws took about two seconds and 233,912 expansions, and two functions reached their limit. Only these totals were read, so the choices the rule makes are still unknown.
+
+## Run the implementation
+
 ```sh
 cargo run --locked --release --offline --bin experiment07 -- calibrate run-07-cal
+cargo run --locked --release --offline --bin experiment07 -- run run-07
+cargo run --locked --release --offline --bin experiment07 -- replay run-07
+python3 -I scripts/verify07.py run-07
 ```
+
+`calibrate` works only before the freeze and `run` only after it, as set in [the settings](../experiments/experiment07/plan.tsv). `replay` checks every saved proof again. `verify07.py` is a separate evaluator for the matches and theorems. It checks basic functions only on 0–5, because large powers are slow to compute.
 
 ## Order of work
 
@@ -130,5 +143,7 @@ cargo run --locked --release --offline --bin experiment07 -- calibrate run-07-ca
 - **The landmark list is human taste.** It covers 15 functions, so differences of one or two mean little. It judges the outcome and never guides it.
 - **The first two rounds are partly known.** Experiment 02 showed that keeping addition leads to multiplication. Later rounds have not been run.
 - **Charging by definitions hides other costs.** Laws also needs proof search. Report proof expansions, evaluations and elapsed time for every arm.
+- **Laws favors two inputs.** A function of two inputs has more equations to prove than a function of one, so its score is usually higher.
+- **Two choices may be near copies.** Nothing stops a rule from keeping x+y and x+y+1 in the same round.
 - **Matching is not proof.** Agreement on a finite range supports a landmark but does not prove it.
 - **Six rounds is a short climb.** Still climbing at round 6 does not mean it never stalls.

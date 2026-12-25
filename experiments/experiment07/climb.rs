@@ -1,7 +1,8 @@
 //! The loop: search, keep two functions, make them cheap, search again.
-use crate::landmarks::PANEL;
+use crate::landmarks::{Reference, PANEL};
+use crate::laws::{self, Laws, Theorem};
 use crate::search::{self, Fail, Found, Reach};
-use axio::{Arena, FuncId};
+use axio::{Arena, Definition, Expr, ExprId, FuncId};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Debug)]
@@ -16,6 +17,15 @@ pub struct Settings {
     /// Inputs checked before a match counts: basic, unary, binary.
     pub checks: [u64; 3],
     pub landmark_fuel: u64,
+    pub random_arms: usize,
+    pub exceed: usize,
+    pub random_seed: u64,
+    pub follow_up: usize,
+    pub law_term_size: usize,
+    pub law_grid: u64,
+    pub law_fuel: u64,
+    pub law_expansions: usize,
+    pub law_goal_expansions: usize,
 }
 
 impl Settings {
@@ -46,6 +56,15 @@ impl Settings {
                 n("binary_landmark_check_max")?,
             ],
             landmark_fuel: n("landmark_fuel")?,
+            random_arms: n("random_arms")? as usize,
+            exceed: n("random_arms_to_exceed")? as usize,
+            random_seed: n("random_seed_first")?,
+            follow_up: n("follow_up_factor")? as usize,
+            law_term_size: n("law_term_size")? as usize,
+            law_grid: n("law_grid_max")?,
+            law_fuel: n("law_fuel")?,
+            law_expansions: n("law_expansions")? as usize,
+            law_goal_expansions: n("law_expansions_per_goal")? as usize,
         })
     }
 }
@@ -54,6 +73,14 @@ impl Settings {
 pub type Behavior = Vec<u64>;
 
 pub enum Rule {
+    /// Most separate proved equations.
+    Laws,
+    /// Most distinct outputs on the grid.
+    Variety,
+    /// Most calls in one cheapest construction of each new behavior.
+    Usage,
+    /// Lowest cost.
+    Cheapest,
     /// Random picks from the shortlist.
     Random(u64),
     /// Human choices, in order of preference, from anything generated so far.
@@ -66,6 +93,7 @@ pub struct Kept {
     pub definition: String,
     pub outputs: Behavior,
     pub note: &'static str,
+    pub score: Option<usize>,
 }
 
 pub struct Round {
@@ -80,6 +108,12 @@ pub struct Round {
 pub struct Climb {
     pub rounds: Vec<Round>,
     pub kept: Vec<Kept>,
+    /// Every shortlisted function a scoring rule considered.
+    pub scored: String,
+    pub library: Arena,
+    ids: Vec<FuncId>,
+    pub theorems: Vec<Theorem>,
+    pub expansions: usize,
 }
 
 pub struct SplitMix(pub u64);
@@ -102,12 +136,13 @@ impl SplitMix {
 }
 
 /// Behaviors of a finished search that depend on all their inputs.
-pub fn behaviors(found: &Found, s: &Settings) -> HashSet<Behavior> {
-    let all = search::observe(found, s.grid, s.fuel);
-    let used = found.emitted.iter().zip(all).filter_map(|(&(f, _), out)| {
-        out.filter(|o| search::uses_all_inputs(o, found.arena.definition(f).arity(), s.grid))
+pub fn behaviors(found: &Found, outputs: &[Option<Behavior>], s: &Settings) -> HashSet<Behavior> {
+    let all = found.emitted.iter().zip(outputs);
+    let used = all.filter_map(|(&(f, _), out)| {
+        out.as_ref()
+            .filter(|o| search::uses_all_inputs(o, found.arena.definition(f).arity(), s.grid))
     });
-    used.collect()
+    used.cloned().collect()
 }
 
 fn round(
@@ -151,16 +186,211 @@ fn round(
     })
 }
 
+/// Positions of the highest scores. Ties go to the earlier function, which
+/// has the lower cost and then the lower ID.
+pub fn best(scores: &[usize], keep: usize) -> Vec<usize> {
+    let mut order: Vec<_> = (0..scores.len()).collect();
+    order.sort_by_key(|&i| (std::cmp::Reverse(scores[i]), i));
+    order.truncate(keep);
+    order
+}
+
+/// Calls to each listed behavior in one cheapest construction of every new
+/// behavior. Called functions are expanded, except those already kept.
+fn usage(r: &Round, list: &[usize]) -> Vec<usize> {
+    struct Count<'a> {
+        r: &'a Round,
+        behavior: HashMap<FuncId, &'a Behavior>,
+        slot: HashMap<&'a Behavior, usize>,
+        counts: Vec<usize>,
+    }
+    impl Count<'_> {
+        fn body(&mut self, f: FuncId) {
+            match self.r.found.arena.definition(f) {
+                Definition::Direct { body, .. } => self.expr(body),
+                Definition::Recursive { base, step, .. } => {
+                    self.expr(base);
+                    self.expr(step);
+                }
+            }
+        }
+        fn expr(&mut self, e: ExprId) {
+            let r = self.r;
+            match r.found.arena.expr(e) {
+                Expr::Zero | Expr::Var(_) => {}
+                Expr::Succ(x) => self.expr(*x),
+                Expr::Call(f, args) => {
+                    if !r.found.kept.contains(f) {
+                        let slot = self.behavior.get(f).and_then(|b| self.slot.get(b));
+                        if let Some(&i) = slot {
+                            self.counts[i] += 1;
+                        }
+                        self.body(*f);
+                    }
+                    args.iter().for_each(|&x| self.expr(x));
+                }
+            }
+        }
+    }
+    let known = r.found.emitted.iter().zip(&r.outputs);
+    let mut c = Count {
+        r,
+        behavior: known
+            .filter_map(|(&(f, _), o)| Some((f, o.as_ref()?)))
+            .collect(),
+        slot: list
+            .iter()
+            .enumerate()
+            .map(|(n, &i)| (r.outputs[i].as_ref().unwrap(), n))
+            .collect(),
+        counts: vec![0; list.len()],
+    };
+    for &i in &r.fresh {
+        c.body(r.found.emitted[i].0);
+    }
+    c.counts
+}
+
+/// The library with one more function. Library IDs do not change.
+fn extended(
+    library: &Arena,
+    extra: Option<(&Arena, FuncId)>,
+) -> Result<(Arena, Option<FuncId>), Fail> {
+    let mut a = search::arena();
+    for id in library.ids() {
+        if search::copy(library, &mut a, id)? != id {
+            return Err("library IDs changed".into());
+        }
+    }
+    let f = extra
+        .map(|(from, f)| search::copy(from, &mut a, f))
+        .transpose()?;
+    Ok((a, f))
+}
+
+impl Climb {
+    /// Score a shortlist. None for rules that do not score.
+    fn scores(
+        &mut self,
+        rule: &Rule,
+        r: &Round,
+        list: &[usize],
+        s: &Settings,
+    ) -> Result<Option<Vec<usize>>, Fail> {
+        Ok(Some(match rule {
+            Rule::Random(_) | Rule::Hand(_) => return Ok(None),
+            Rule::Cheapest => vec![0; list.len()],
+            Rule::Variety => list
+                .iter()
+                .map(|&i| r.outputs[i].iter().flatten().collect::<HashSet<_>>().len())
+                .collect(),
+            Rule::Usage => usage(r, list),
+            Rule::Laws => {
+                let (library, known) = (&self.library, &self.theorems);
+                let one = |n: usize| -> Result<Laws, String> {
+                    let f = r.found.emitted[list[n]].0;
+                    let run = || {
+                        let (mut a, f) = extended(library, Some((&r.found.arena, f)))?;
+                        laws::laws(&mut a, f.unwrap(), known, s)
+                    };
+                    run().map_err(|e: Fail| e.to_string())
+                };
+                let mut scores = Vec::new();
+                for (n, found) in search::parallel(list.len(), one).into_iter().enumerate() {
+                    let l = found?;
+                    self.expansions += l.expansions;
+                    self.scored += &format!(
+                        "{}\t{n}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                        self.rounds.len() + 1,
+                        l.separate,
+                        l.checked.len(),
+                        l.tried,
+                        l.goals,
+                        l.expansions,
+                        search::standalone(&r.found.arena, r.found.emitted[list[n]].0)?
+                    );
+                    scores.push(l.separate);
+                }
+                scores
+            }
+        }))
+    }
+
+    /// Prove the kept function's laws again, now under its library ID.
+    fn learn(&mut self, f: FuncId, s: &Settings) -> Result<(), Fail> {
+        let (mut a, _) = extended(&self.library, None)?;
+        let found = laws::laws(&mut a, f, &self.theorems, s)?;
+        self.theorems.extend(found.checked);
+        Ok(())
+    }
+
+    /// Repeat one round with a larger budget and the same kept functions.
+    pub fn again(
+        &self,
+        number: usize,
+        plain: &HashSet<Behavior>,
+        s: &Settings,
+    ) -> Result<Round, Fail> {
+        let before = |n: usize| self.kept.iter().filter(|k| k.round < n).count();
+        let (kept, latest) = (before(number), before(number) - before(number - 1));
+        let mut seen = HashSet::new();
+        for r in &self.rounds[..number - 1] {
+            seen.extend(r.fresh.iter().map(|&i| r.outputs[i].clone().unwrap()));
+        }
+        round(
+            &self.library,
+            &self.ids[..kept],
+            latest,
+            &seen,
+            plain,
+            s.budget * s.follow_up,
+            s,
+        )
+    }
+
+    /// First round and definition that match each reference.
+    pub fn references(&self, s: &Settings) -> Result<Vec<Option<(usize, String)>>, Fail> {
+        let mut all: Vec<Option<(usize, String)>> = vec![None; PANEL.len()];
+        for (n, r) in self.rounds.iter().enumerate() {
+            for (slot, p) in all.iter_mut().zip(PANEL).filter(|(slot, _)| slot.is_none()) {
+                *slot = reference(p, &r.found, &r.outputs, s)?.map(|text| (n + 1, text));
+            }
+        }
+        Ok(all)
+    }
+}
+
+/// The first definition that matches a reference on the larger grid.
+pub fn reference(
+    p: &Reference,
+    found: &Found,
+    outputs: &[Option<Behavior>],
+    s: &Settings,
+) -> Result<Option<String>, Fail> {
+    let a = &found.arena;
+    let hit = found.emitted.iter().zip(outputs).find(|((f, _), out)| {
+        let arity = a.definition(*f).arity();
+        out.as_ref().is_some_and(|o| p.fits(o, arity, s.grid))
+            && p.confirms(a, *f, p.check_max(s.checks), s.landmark_fuel)
+    });
+    hit.map(|((f, _), _)| search::standalone(a, *f)).transpose()
+}
+
 /// Run one arm. `plain` holds every behavior of the search without keeping.
 pub fn climb(rule: &Rule, plain: &HashSet<Behavior>, s: &Settings) -> Result<Climb, Fail> {
-    let mut library = search::arena();
-    let mut ids: Vec<FuncId> = Vec::new();
-    let mut latest = 0;
-    let mut seen: HashSet<Behavior> = HashSet::new();
-    let mut result = Climb {
+    let mut c = Climb {
         rounds: vec![],
         kept: vec![],
+        scored: String::from(
+            "round\tposition\tseparate\tchecked\ttried\tgoals\texpansions\tdefinition\n",
+        ),
+        library: search::arena(),
+        ids: vec![],
+        theorems: vec![],
+        expansions: 0,
     };
+    let mut latest = 0;
+    let mut seen: HashSet<Behavior> = HashSet::new();
     let mut random = SplitMix(if let Rule::Random(seed) = rule {
         *seed
     } else {
@@ -169,92 +399,72 @@ pub fn climb(rule: &Rule, plain: &HashSet<Behavior>, s: &Settings) -> Result<Cli
     // Human references generated so far, copied to the library when first met.
     let mut met: HashMap<&'static str, (FuncId, usize, Behavior)> = HashMap::new();
     for number in 1..=s.rounds {
-        let r = round(&library, &ids, latest, &seen, plain, s.budget, s)?;
+        let r = round(&c.library, &c.ids, latest, &seen, plain, s.budget, s)?;
         if number < s.rounds {
-            let mut picks: Vec<(FuncId, usize, Behavior, &'static str)> = Vec::new();
-            match rule {
-                Rule::Random(_) => {
-                    let mut list = r.fresh.clone();
-                    list.truncate(s.shortlist);
-                    while picks.len() < s.keep && !list.is_empty() {
-                        let i = list.remove(random.below(list.len() as u64) as usize);
-                        let (f, cost) = r.found.emitted[i];
-                        let id = search::copy(&r.found.arena, &mut library, f)?;
-                        picks.push((id, cost, r.outputs[i].clone().unwrap(), ""));
+            let mut picks: Vec<(FuncId, usize, Behavior, &'static str, Option<usize>)> = Vec::new();
+            let mut list = r.fresh.clone();
+            list.truncate(s.shortlist);
+            if let Rule::Hand(wishes) = rule {
+                for &i in &r.fresh {
+                    let (f, cost) = r.found.emitted[i];
+                    let out = r.outputs[i].as_ref().unwrap();
+                    let arity = r.found.arena.definition(f).arity();
+                    for p in PANEL.iter().filter(|p| wishes.contains(&p.name)) {
+                        if !met.contains_key(p.name)
+                            && p.fits(out, arity, s.grid)
+                            && p.confirms(&r.found.arena, f, p.check_max(s.checks), s.landmark_fuel)
+                        {
+                            let id = search::copy(&r.found.arena, &mut c.library, f)?;
+                            met.insert(p.name, (id, cost, out.clone()));
+                        }
                     }
                 }
-                Rule::Hand(wishes) => {
-                    for &i in &r.fresh {
-                        let (f, cost) = r.found.emitted[i];
-                        let out = r.outputs[i].as_ref().unwrap();
-                        let arity = r.found.arena.definition(f).arity();
-                        for p in PANEL.iter().filter(|p| wishes.contains(&p.name)) {
-                            if !met.contains_key(p.name)
-                                && p.fits(out, arity, s.grid)
-                                && p.confirms(
-                                    &r.found.arena,
-                                    f,
-                                    p.check_max(s.checks),
-                                    s.landmark_fuel,
-                                )
-                            {
-                                let id = search::copy(&r.found.arena, &mut library, f)?;
-                                met.insert(p.name, (id, cost, out.clone()));
-                            }
-                        }
+                let ready = wishes
+                    .iter()
+                    .filter_map(|name| met.get(name).map(|m| (name, m)));
+                for (name, (id, cost, out)) in
+                    ready.filter(|(_, m)| !c.ids.contains(&m.0)).take(s.keep)
+                {
+                    picks.push((*id, *cost, out.clone(), name, None));
+                }
+            } else {
+                let scores = c.scores(rule, &r, &list, s)?;
+                let chosen: Vec<(usize, Option<usize>)> = match &scores {
+                    Some(v) => best(v, s.keep)
+                        .into_iter()
+                        .map(|n| (list[n], Some(v[n])))
+                        .collect(),
+                    None => (0..s.keep.min(list.len()))
+                        .map(|_| (list.remove(random.below(list.len() as u64) as usize), None))
+                        .collect(),
+                };
+                for (i, score) in chosen {
+                    let (f, cost) = r.found.emitted[i];
+                    let id = search::copy(&r.found.arena, &mut c.library, f)?;
+                    if matches!(rule, Rule::Laws) {
+                        c.learn(id, s)?;
                     }
-                    for name in *wishes {
-                        if picks.len() == s.keep {
-                            break;
-                        }
-                        if let Some((id, cost, out)) = met.get(name) {
-                            if !ids.contains(id) {
-                                picks.push((*id, *cost, out.clone(), name));
-                            }
-                        }
-                    }
+                    picks.push((id, cost, r.outputs[i].clone().unwrap(), "", score));
                 }
             }
             latest = picks.len();
-            for (id, cost, outputs, note) in picks {
-                ids.push(id);
-                let definition = library.render(id);
-                result.kept.push(Kept {
+            for (id, cost, outputs, note, score) in picks {
+                c.ids.push(id);
+                let definition = c.library.render(id);
+                c.kept.push(Kept {
                     round: number,
                     cost,
                     definition,
                     outputs,
                     note,
+                    score,
                 });
             }
         }
-        for &i in &r.fresh {
-            seen.insert(r.outputs[i].clone().unwrap());
-        }
-        result.rounds.push(r);
+        seen.extend(r.fresh.iter().map(|&i| r.outputs[i].clone().unwrap()));
+        c.rounds.push(r);
     }
-    Ok(result)
-}
-
-impl Climb {
-    /// First round and definition confirming each reference on the larger grid.
-    pub fn references(&self, s: &Settings) -> Vec<Option<(usize, String)>> {
-        let one = |p: &crate::landmarks::Reference| {
-            self.rounds.iter().enumerate().find_map(|(n, r)| {
-                let all = r.found.emitted.iter().zip(&r.outputs);
-                let hit = all.filter(|((f, _), out)| {
-                    let arity = r.found.arena.definition(*f).arity();
-                    out.as_ref().is_some_and(|o| p.fits(o, arity, s.grid))
-                });
-                hit.map(|(&(f, _), _)| f)
-                    .find(|&f| {
-                        p.confirms(&r.found.arena, f, p.check_max(s.checks), s.landmark_fuel)
-                    })
-                    .map(|f| (n + 1, r.found.arena.render(f)))
-            })
-        };
-        PANEL.iter().map(one).collect()
-    }
+    Ok(c)
 }
 
 /// The first of two rounds in a row, after round 1, that reach no function of

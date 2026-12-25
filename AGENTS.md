@@ -16,6 +16,7 @@ For a quick code check, use `cargo fmt --check` and `cargo test --locked --offli
 | 04 · Prove conjectures | `experiments/experiment04/main.rs` | [Protocol](docs/experiment-04.md), [report](docs/experiment-04-results.md) |
 | 04b and 05 · Generate lemmas and extract abstractions | `experiments/experiment05/main.rs` | [04b](docs/experiment-04b.md), [protocol](docs/experiment-05.md), [report](docs/experiment-05-results.md) |
 | 06 · Guide search (frozen) | `experiments/experiment06/main.rs` | [Protocol](docs/experiment-06.md), [report](docs/experiment-06-results.md) |
+| 07 · Climb or stall (frozen) | `experiments/experiment07/main.rs` | [Protocol](docs/experiment-07.md) |
 
 The [README](README.md) gives individual commands. Each executable expects a new output directory. Generated `run-*/` directories and `target/` are ignored. A clean checkout can regenerate the experiments using only the sources. Experiment 03 reconstructs its vocabulary through `src/vocabulary.rs` without reading earlier logs.
 
