@@ -75,7 +75,7 @@ python3 -I scripts/verify07.py run-07
 
 ## Next decision
 
-The [version 2 draft](experiment-07-v2.md) develops the idea below.
+[Version 2](experiment-07-v2.md) tested the idea below. It [stalled as well](experiment-07-v2-results.md).
 
 The rules here ask "what is this function like?" The better question may be **"what does having it let me reach?"** A new version could try each shortlisted function as a cheap block in a short search and keep the one that opens the most. Experiment 02 did this for single functions.
 

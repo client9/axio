@@ -1,6 +1,6 @@
 # Experiment 07 v2 — Keep what makes hard things easy
 
-**Protocol v2, frozen 2026-12-25 before the full run. Calibrated with the hand-picked arm and two spare random arms** · [Version 1](experiment-07.md) · [Version 1 results](experiment-07-results.md) · [Roadmap](ROADMAP.md)
+**Protocol v2, frozen 2026-12-25 before the full run. Calibrated with the hand-picked arm and two spare random arms** · [Results](experiment-07-v2-results.md) · [Version 1](experiment-07.md) · [Version 1 results](experiment-07-results.md) · [Roadmap](ROADMAP.md)
 
 If Axio keeps the functions that bring other functions within reach, does the loop climb past basic arithmetic?
 
