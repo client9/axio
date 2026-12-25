@@ -1,6 +1,6 @@
 # Experiment 09 — The loop on a better search
 
-**Protocol draft for review. Nothing is implemented, frozen or run** · [Roadmap](ROADMAP.md) · [Experiment 08 results](experiment-08-results.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
+**Protocol draft. The fix passes its safety check and the loop is calibrated. Not frozen. Seeds 9100 to 9119 have not run** · [Roadmap](ROADMAP.md) · [Experiment 08 results](experiment-08-results.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
 
 If Axio searches without repeats, does keeping building blocks help, and does it matter which ones are kept?
 
@@ -19,7 +19,9 @@ The loop in Experiment 07 ran on the wasteful search. Perhaps random blocks fail
 
 **Measured in Experiment 08:** the merged search lost exponentiation. `x·y` and `y·x` have the same value, so it kept the first. Exponentiation built on that one needs about 130 times more fuel and was discarded.
 
-**The fix.** When two copies have the same value and the same cost, keep the one that takes less work to run. Work is the total fuel used on the test inputs. Ties keep the first.
+**The fix.** When two copies have the same value and the same cost, keep the one that takes less work to run. Ties keep the first.
+
+**Work** is total fuel. For a function it covers all test inputs. For an expression it covers only the test points where the last variable is the largest. In a recursion step the last variable is the running result, which usually outgrows the others.
 
 This is safe for cost. A copy is only replaced by one of equal cost, before anything has been built on either. A copy with higher cost never replaces a cheaper one, even if it runs faster. Some functions may still be lost for that reason.
 
@@ -36,6 +38,22 @@ The fix passes if the fixed search meets both.
 
 List every function that is missed. If it fails, revise the fix before going on. Exponentiation is a basic function and not a landmark, so this reveals nothing about the result.
 
+### Safety results
+
+**Measured.** The fix passes. All searches ran to 20,000,000 units.
+
+| Compared with | Functions | Differ by fuel only | Lost | Kept |
+|---|---:|---:|---:|---:|
+| Functions only | 34,867 | 330 | 2 | 99.99% |
+| Plain | 18,557 | 163 | 1 | 99.99% |
+
+- Exponentiation is reached at cost 15.
+- The lost functions have cost 14 or 15. They were not examined further.
+- The fix replaced 78,618 copies. Definitions that failed fell from 30,054 to 29,300, so most failures remain.
+- With the fix off, the search repeats Experiment 08's counts exactly.
+
+**The first version of the fix failed.** It counted work on all test points. Those treat every variable alike, so `x·y` and `y·x` looked equally expensive and exponentiation stayed lost. That is why work now counts only points where the last variable is the largest. This was changed after seeing one basic function fail, so exponentiation alone is weak evidence that the fix is general.
+
 ## Part 2: the loop
 
 Six rounds. Each round runs the fixed search for 200,000 units, then keeps two functions. A kept function costs 1 in later rounds, as in Experiment 07.
@@ -48,7 +66,7 @@ Six rounds. Each round runs the fixed search for 200,000 units, then keeps two f
 
 **Candidates** are the 2,000 cheapest functions found so far that depend on all their inputs and are not yet kept. This matches Experiment 07 v2. Random uses seeds 9100 to 9119.
 
-**Merging across rounds.** A kept function is the version for its value from then on. If a search finds it again, the copy is merged into it.
+**Merging across rounds.** Before it is kept, a function is represented by the version that takes least work. After that its version is fixed. If a search finds it again, the copy is merged into it.
 
 **Effort** counts expressions built and definitions generated, as in Experiment 08.
 
@@ -79,6 +97,24 @@ Ties count against a yes in both. If keeping made no difference, 15 or more of 2
 - The stall round of each arm, using Experiment 07's rule.
 - Highest completed cost by round, and definitions that ran out of fuel.
 - **Six fresh functions**, never used to judge an earlier experiment: least common multiple, number of divisors, perfect-square test, power-of-two test, floor of a third, and one Collatz step. They use the same matching ranges as the landmarks. They check whether progress shows up outside the usual list.
+
+## Calibration
+
+**Measured** with hand-picked, no keeping and the two spare seeds. These are not results.
+
+| Arm | Landmarks | Basic | Fresh | Stalls at round |
+|---|---:|---:|---:|---:|
+| Hand-picked | 9 | 13 | 0 | Still climbing |
+| Random 9000 | 1 | 10 | 0 | 2 |
+| Random 9001 | 1 | 10 | 0 | 2 |
+| No keeping | 2 | — | 0 | — |
+
+- **The gate passes.** Hand-picked needed at least 3 and more than no keeping. It reached floor of half in round 1, four comparisons in round 2, equality, remainder and the pairing function in round 4, and divisibility in round 6.
+- **The budget stays at 200,000.** No other round size was tried.
+- **No kept function had a wrong merge** among the copies rechecked.
+- One arm takes 7 to 31 seconds, so the full run should take about five minutes. A single round needs little memory.
+
+**What this gives away.** Hand-picked and no keeping have no randomness, so their final counts are now known. A random arm must reach at least 3 landmarks to count for keeping, and at least 9 to match hand-picked. Only the 20 random arms are still unseen.
 
 ## Order of work
 
