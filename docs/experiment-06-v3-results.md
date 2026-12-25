@@ -72,6 +72,8 @@ One full run takes about 33 minutes on ten cores, so `scripts/reproduce.sh` leav
 
 ## Next decision
 
+The [version 4 draft](experiment-06-v4.md) proposes the suite B test described below.
+
 The early lead is a hypothesis, not a finding. It came from looking at suite A after the verdict. Suite B can test it once, under a new version frozen beforehand.
 
 A fourth version could ask whether learned shapes help **while the templates still have shapes to offer**. One simple rule keeps the design and lowers the required random median from 3,000 candidates to 1,000. On suite A that rule would have chosen 2,000,000 expansions, the 25% row above. The version would go straight to suite B, because suite A generated the hypothesis. A positive result would rest on one suite, and replication would need a new source of operations.
