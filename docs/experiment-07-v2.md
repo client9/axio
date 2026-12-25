@@ -1,6 +1,6 @@
 # Experiment 07 v2 — Keep what makes hard things easy
 
-**Protocol v2, draft for review. Nothing is implemented, frozen or run** · [Version 1](experiment-07.md) · [Version 1 results](experiment-07-results.md) · [Roadmap](ROADMAP.md)
+**Protocol v2, frozen 2026-12-25 before the full run. Calibrated with the hand-picked arm and two spare random arms** · [Version 1](experiment-07.md) · [Version 1 results](experiment-07-results.md) · [Roadmap](ROADMAP.md)
 
 If Axio keeps the functions that bring other functions within reach, does the loop climb past basic arithmetic?
 
@@ -27,7 +27,7 @@ This is still a stand-in for worth. Many targets will be dull too. The bet is th
 After each round, let T be the highest cost that the round's search completed.
 
 1. **Targets.** Take every behavior first reached at cost T that depends on all its inputs.
-2. **Candidates.** Take up to 1,000 of the cheapest behaviors below cost T that are not yet kept. Include those passed over in earlier rounds.
+2. **Candidates.** Take up to 2,000 of the cheapest behaviors found so far that depend on all their inputs and are not yet kept. Include those passed over in earlier rounds.
 3. **Try each one.** Search with the kept functions and this candidate cheap. Stop after as many definitions as the round needed to complete cost T−2. Without a candidate, that search reaches no targets.
 4. **Score.** Count the targets reached. Leave out the candidate itself and its swapped form.
 5. **Keep two.** Keep the best. Then try the next 100 again with the first one already cheap, and keep the best of those. A near copy of the first adds little, so it should score low.
@@ -46,7 +46,9 @@ Ties go to the lower cost, then the lower ID.
 
 All arms choose from the same candidates. In version 1 the hand-picked arm had a wider choice than the rules, which made the comparison unfair. **Measured in an exploratory rerun:** hand-picked reaches 4 landmarks when limited to 100 candidates and 7 when limited to 1,000. That rerun did not bring back functions passed over earlier.
 
-**Trying things out costs effort.** With 1,000 candidates and a few thousand definitions each, the trials take far more searching than the loop itself. The no-keeping arm therefore gets the same total number of definitions as shortening, trials included. If a search that large does not fit in memory, reduce the trials until it does.
+**Random** uses seeds 8000 to 8019.
+
+**Trying things out costs effort.** With 2,000 candidates and a few thousand definitions each, the trials take far more searching than the loop itself. The no-keeping arm therefore gets the same total number of definitions as shortening, trials included. If a search that large does not fit in memory, reduce the trials until it does.
 
 ## Decision
 
@@ -77,6 +79,34 @@ The new language adds a predecessor primitive, `(p e)`, and hides the iteration 
 Print nothing from a full-size search in that language before this version is frozen, apart from the hand-picked arm. If hand-picked reaches fewer than three landmarks there, choose a different language, because no rule could be judged fairly.
 
 If the first test fails, do not run the second.
+
+## Calibration
+
+Only the hand-picked arm and random seeds 9000 and 9001 were examined. These figures shape the design and are not results.
+
+| Candidates | Hand-picked landmarks | Random landmarks | Trial definitions, main rule |
+|---|---:|---:|---:|
+| 1,000, below cost T only (first draft) | 5 | 1 and 0 | 9,755,218 |
+| 1,000, any cost | 5 | 0 and 1 | 12,707,200 |
+| **2,000, any cost (adopted)** | **7** | 0 and 0 | 20,096,476 |
+| 4,000, any cost | 7 | 0 and 1 | 32,486,386 |
+
+- **The gate passes.** Hand-picked needed three landmarks and reached seven, as in version 1.
+- **The first draft shut out a needed block.** "Keep x if it is below y" costs more than the later rounds complete, so it could never be a candidate. It leads to remainder and divisibility. The cost limit was dropped.
+- **Equal effort fits in memory.** The no-keeping search gets 20,456,476 definitions.
+- **The main rule is still unseen.** Only the total cost of its trials was read at full size. Its scores, choices and landmarks were not.
+
+## Run the implementation
+
+```sh
+cargo run --locked --release --offline --bin experiment07v2 -- calibrate run-07v2-cal
+cargo run --locked --release --offline --bin experiment07v2 -- cost
+cargo run --locked --release --offline --bin experiment07v2 -- run run-07v2
+python3 -I scripts/verify07.py run-07v2
+python3 -I scripts/verify07v2.py run-07v2
+```
+
+`calibrate` and `cost` work only before the freeze, and `run` only after it, as set in [the settings](../experiments/experiment07v2/plan.tsv). `verify07.py` checks the matches. `verify07v2.py` rebuilds every winning trial in Python and recounts its score.
 
 ## Order of work
 
