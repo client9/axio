@@ -1,6 +1,6 @@
 # Experiment 07 — Can Axio climb, or does it stall?
 
-**Protocol v1, frozen 2026-12-25 before the full run. Only the hand-picked arm and two spare random arms had run at full size** · [Roadmap](ROADMAP.md) · [Experiment 02](experiment-02.md) · [Experiment 06 results](experiment-06-v4-results.md)
+**Protocol v1, frozen 2026-12-25 before the full run. Only the hand-picked arm and two spare random arms had run at full size** · [Results](experiment-07-results.md) · [Roadmap](ROADMAP.md) · [Experiment 02](experiment-02.md) · [Experiment 06 results](experiment-06-v4-results.md)
 
 If Axio repeatedly chooses its own building blocks, how far does it get before it stalls, and does the choosing rule matter?
 
