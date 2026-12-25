@@ -1,6 +1,6 @@
 # Experiment 08 — Search without repeats
 
-**Protocol draft for review. Nothing is implemented, frozen or run** · [Roadmap](ROADMAP.md) · [Experiment 07 study](experiment-07-study.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
+**Protocol draft. The search is built and stage 1 passes. Not frozen. No landmark has been checked** · [Roadmap](ROADMAP.md) · [Experiment 07 study](experiment-07-study.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
 
 If Axio builds on only one version of each thing it has found, does the same effort get past basic arithmetic?
 
@@ -34,10 +34,12 @@ There is a direct way to measure the loss. If every merge were correct, the sear
 
 ## Test inputs
 
-- **Functions:** all inputs 0–5, as before.
-- **Expressions:** every variable from 0 to 5, plus 40 fixed points with values up to 100. A recursion step can receive a large earlier result, so small values alone are not enough.
+- **Functions:** all inputs 0–12. Every input through 5 must finish within 100,000 fuel.
+- **Expressions:** every variable from 0 to 5, plus 40 fixed points with values up to 20. A recursion step can receive a large earlier result, so small values alone are not enough.
 
-An expression or function that runs out of fuel on a test input is never merged with another. It is counted, and nothing may be built on it.
+**Running out of fuel.** A merged search discards a function that fails on any input through 5, and an expression that fails on every test point. Otherwise a failure counts as a value of its own, so two things merge only if they fail on the same inputs and agree on the rest. Expressions that fail on more than half the points are kept and never merged.
+
+[Stage 1](#stage-1-results) explains why these differ from the first draft.
 
 ## Arms
 
@@ -53,15 +55,45 @@ There is no randomness, so each arm runs once. No arm keeps cheap building block
 
 ## Stage 1: is merging safe?
 
-Compare the full and functions-only arms with the plain search through cost 10. That archive has 52,755 definitions and has already been studied, so nothing new is revealed.
+Compare the full and functions-only arms with the plain search through cost 13. Only counts and missing functions are reported.
 
-Merging is **safe enough** if the full arm reaches at least 99% of the plain search's functions at the same lowest cost. Functions are compared on 0–5. List every function that is missed.
+Merging is **safe enough** if the full arm reaches at least 99% of the plain search's functions at the same lowest cost. Functions are compared on 0–12. A function is not counted as missed if the merged search has one, at no higher cost, that agrees wherever both finish. List every function that is missed.
 
 If it falls short, add more test points and repeat. Do this before the freeze, and do not look at landmarks while doing it.
+
+### Stage 1 results
+
+**Measured.** Merging is safe enough. Nothing is lost through cost 13.
+
+| Through cost 13 | Effort | Distinct functions | Differ by fuel only | Lost |
+|---|---:|---:|---:|---:|
+| Plain | 4,594,947 | 9,014 | — | — |
+| Functions only | 1,969,196 | 9,001 | 14 | 0 |
+| Full | 88,805 | 8,960 | 55 | 0 |
+
+The full arm needs about 52 times less effort to cover the same ground.
+
+**The first draft's check was too weak.** It merged and compared functions on 0–5 only, and reported no loss. Rechecking 1,000 sampled merges on 0–20, at 1,000,000 units, found 31 that were wrong. Merging on 0–12 brought that to 0. The comparison was widened to match.
+
+**The extra expression points matter.** Without them one function is lost at cost 13. Values up to 100 made the search about nine times slower and changed nothing in the comparison, so the limit is 20.
+
+**At full size**, 20,000,000 units, without checking landmarks:
+
+| Arm | Highest completed cost | Distinct functions | Time | Memory |
+|---|---:|---:|---:|---:|
+| Plain | 14 | 18,557 | 25 s | 2.6 GB |
+| Functions only | 14 | 34,867 | 24 s | 1.2 GB |
+| Full | 19 | 688,110 | 80 s | 3.9 GB |
+
+- Of 1,000 merges sampled from the deepest layer of the full arm, 3 were wrong on 0–20 and 83 were not settled because fuel ran out. Errors do become more common with depth.
+- The full arm discarded 30,054 definitions that failed on 0–5. The plain arm may still build on such functions.
+- The full arm's second 10,000,000 units add no functions. They go to building expressions for cost 20, which it does not finish.
 
 ## Stage 2: does it get further?
 
 Run all arms to 20,000,000 units. Use the 28 reference functions and the matching rules of [Experiment 07](experiment-07.md#did-it-get-anywhere). The list judges the result and never guides the search.
+
+Test **every generated definition** against the list, including those discarded as repeats. The version kept may match only up to 12 while a discarded one is right beyond it.
 
 The main arm **gets further** if both hold.
 
@@ -89,7 +121,7 @@ Report landmarks, highest completed cost and distinct functions at 20,000, 200,0
 
 ## Known weak points
 
-- **Stage 1 only checks shallow functions.** Wrong merges could become more common at higher cost. Sample 1,000 merges from the deepest layer of stage 2, check each on 0–12, and report how many were wrong.
+- **Stage 1 only checks shallow functions.** Wrong merges are more common at higher cost, as the sample above shows. A useful function could be lost that way without a trace.
 - **Functions are still found in order of size.** Merging removes repeats, not dull functions. Those may grow quickly too.
 - **The landmark list has been used before.** This experiment tunes nothing on it, but it is the third use of the same 15 functions.
 - **Agreement on test inputs is not proof.** This applies to merges and to landmarks.
