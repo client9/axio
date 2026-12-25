@@ -1,10 +1,10 @@
 # Experiment 08 — Search without repeats
 
-**Protocol draft. The search is built and stage 1 passes. Not frozen. No landmark has been checked** · [Roadmap](ROADMAP.md) · [Experiment 07 study](experiment-07-study.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
+**Frozen protocol. Stage 1 passes. Stage 2 had not run and no landmark had been checked when this was committed** · [Roadmap](ROADMAP.md) · [Experiment 07 study](experiment-07-study.md) · [Experiment 07 v2 results](experiment-07-v2-results.md)
 
 If Axio builds on only one version of each thing it has found, does the same effort get past basic arithmetic?
 
-Every number below is a design choice or a prediction unless labelled as measured.
+Every number below is a design choice or a prediction unless labelled as measured. Any change after the freeze needs a new version.
 
 ## Why this question
 
@@ -93,7 +93,7 @@ The full arm needs about 52 times less effort to cover the same ground.
 
 Run all arms to 20,000,000 units. Use the 28 reference functions and the matching rules of [Experiment 07](experiment-07.md#did-it-get-anywhere). The list judges the result and never guides the search.
 
-Test **every generated definition** against the list, including those discarded as repeats. The version kept may match only up to 12 while a discarded one is right beyond it.
+Test **every generated definition** against the list, including those discarded as repeats. The version kept may match only up to 12 while a discarded one is right beyond it. A match must agree on 0–30 for landmarks with one input, 0–12 for landmarks with two and 0–8 for basic functions, with 250,000,000 fuel for each input. The first match is recorded with the effort spent when it appeared. The check only records, and a test confirms that it does not change the search.
 
 The main arm **gets further** if both hold.
 
@@ -118,6 +118,16 @@ Report landmarks, highest completed cost and distinct functions at 20,000, 200,0
 4. Commit the protocol, code and settings.
 5. Run stage 2 once. Pass an identical repeat and the independent evaluator before reading outcomes.
 6. Publish the result whichever way it falls.
+
+## Commands
+
+```sh
+cargo run --locked --release --offline --bin experiment08 -- safety 13 12 40 20
+cargo run --locked --release --offline --bin experiment08 -- run run-08
+python3 -I scripts/verify08.py run-08
+```
+
+The first repeats stage 1. The second needs a new directory and about 4 GB of memory.
 
 ## Known weak points
 

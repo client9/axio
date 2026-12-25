@@ -103,3 +103,108 @@ fn values_match_the_original_evaluator_when_remembered() {
         }
     }
 }
+
+/// Show one hand-written definition to a fresh observer.
+fn show(build: impl Fn(&mut axio::Arena) -> axio::Definition) -> Vec<&'static str> {
+    use search::Watch;
+    let mut a = axio::Arena::new(1_000_000);
+    let d = build(&mut a);
+    let id = a.define(d).unwrap();
+    let mut row = Vec::new();
+    for p in values::tuples(d.arity(), 12) {
+        row.push(a.eval(id, &p, 100_000).unwrap_or(values::FAIL));
+    }
+    let mut o = Observer::new(12);
+    o.see(&mut a, d, &row, &search::Tally::default()).unwrap();
+    let hits = o.hits.iter().zip(PANEL);
+    hits.filter(|(h, _)| h.is_some())
+        .map(|(_, p)| p.name)
+        .collect()
+}
+
+fn recursive(
+    a: &mut axio::Arena,
+    arity: usize,
+    base: axio::Expr,
+    step: axio::Expr,
+) -> axio::Definition {
+    let (base, step) = (a.intern(base).unwrap(), a.intern(step).unwrap());
+    axio::Definition::Recursive { arity, base, step }
+}
+
+fn predecessor(a: &mut axio::Arena) -> axio::Definition {
+    recursive(a, 1, axio::Expr::Zero, axio::Expr::Var(0))
+}
+
+fn subtraction(a: &mut axio::Arena) -> axio::Definition {
+    let p = predecessor(a);
+    let p = a.define(p).unwrap();
+    let v = a.intern(axio::Expr::Var(2)).unwrap();
+    recursive(a, 2, axio::Expr::Var(0), axio::Expr::Call(p, [v].into()))
+}
+
+#[test]
+fn the_observer_recognizes_written_definitions() {
+    assert_eq!(show(predecessor), ["predecessor"]);
+    assert_eq!(show(subtraction), ["truncated_subtraction"]);
+    // min(x, y) = x - (x - y)
+    let minimum = |a: &mut axio::Arena| {
+        let s = subtraction(a);
+        let s = a.define(s).unwrap();
+        let [x, y] = [0, 1].map(|j| a.intern(axio::Expr::Var(j)).unwrap());
+        let inner = a.intern(axio::Expr::Call(s, [x, y].into())).unwrap();
+        let body = a.intern(axio::Expr::Call(s, [x, inner].into())).unwrap();
+        axio::Definition::Direct { arity: 2, body }
+    };
+    assert_eq!(show(minimum), ["minimum"]);
+}
+
+#[test]
+fn agreement_only_on_small_inputs_is_not_a_match() {
+    // Half of min(x, 14) equals half of x through 14 and differs later.
+    let half = PANEL.iter().find(|p| p.name == "floor_of_half").unwrap();
+    let capped: Vec<u64> = (0..=30).map(|x: u64| x.min(14) / 2).collect();
+    assert!(half.fits(&capped[..13], 1, 12));
+    assert!(!half.fits(&capped, 1, half.check_max(observer::CHECKS)));
+}
+
+#[test]
+fn watching_does_not_change_the_search() {
+    for (_, mode) in ARMS {
+        let (_, t) = watched(mode, 20_000).unwrap();
+        assert_eq!(t, run_at(mode, 20_000));
+    }
+}
+
+fn run_at(mode: Mode, effort: usize) -> search::Tally {
+    let limits = Limits {
+        effort,
+        cost: usize::MAX,
+    };
+    Search::run(mode, limits, settings(), &mut ())
+        .unwrap()
+        .tally
+}
+
+#[test]
+fn a_smaller_budget_is_a_prefix_of_a_larger_one() {
+    for (_, mode) in ARMS {
+        let (small, large) = (
+            watched(mode, 5_000).unwrap().0,
+            watched(mode, 20_000).unwrap().0,
+        );
+        assert_eq!(small.basics(5_000), large.basics(5_000));
+        for (s, l) in small.hits.iter().zip(&large.hits) {
+            if let Some(s) = s {
+                assert_eq!(s.text, l.as_ref().unwrap().text);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_decision_needs_both_conditions() {
+    assert_eq!(decide(3, 1), [true, true]);
+    assert_eq!(decide(3, 2), [true, false]);
+    assert_eq!(decide(2, 0), [false, true]);
+}

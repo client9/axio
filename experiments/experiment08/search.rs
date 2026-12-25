@@ -143,9 +143,15 @@ pub fn digest(row: &[u64]) -> u128 {
     (u128::from(a) << 64) | u128::from(b)
 }
 
+/// Outputs on a grid, last input fastest. None if any input fails.
+pub fn outputs(a: &Arena, f: FuncId, max: u64, fuel: u64) -> Option<Outputs> {
+    let inputs = tuples(a.definition(f).arity(), max);
+    inputs.iter().map(|p| a.eval(f, p, fuel).ok()).collect()
+}
+
 /// Outputs of a definition through `wide`, with FAIL where fuel ran out. None
 /// if any input through `grid` fails.
-fn outputs(
+fn observe(
     a: &Arena,
     v: &Values,
     d: Definition,
@@ -267,7 +273,7 @@ impl Search {
         self.values.grow(self.arena.ids().len());
         let (a, v) = (&self.arena, &self.values);
         let all = each(batch, |&d| {
-            outputs(a, v, d, &self.tests, &self.grids[d.arity() - 1])
+            observe(a, v, d, &self.tests, &self.grids[d.arity() - 1])
         });
         for (d, out) in batch.drain(..).zip(all) {
             self.tally.effort += 1;

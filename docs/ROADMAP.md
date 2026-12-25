@@ -12,7 +12,7 @@
 | [05 · Extracting abstractions](experiment-05.md) | [Exploratory comparison complete](experiment-05-results.md) | Which patterns recur across proved equations? | Templates, source proofs and predictions on unseen operations |
 | [06 · Guiding search](experiment-06.md) | [v1 suite A uninformative](experiment-06-results.md), [v2 suite A inconclusive](experiment-06-v2-results.md), [v3 suite A does not support transfer](experiment-06-v3-results.md), [v4 suite B meets the rule, with a thin lead over common shapes](experiment-06-v4-results.md) | Do learned patterns improve discovery on fresh problems? | Budget-matched trials, including failures and negative results |
 | [07 · Climbing or stalling](experiment-07.md) | [Complete. Every automatic rule stalls and hand-picked blocks climb](experiment-07-results.md). [Version 2 stalls as well](experiment-07-v2-results.md). [An exploratory study](experiment-07-study.md) found no measure ready to test | If Axio repeatedly picks its own building blocks, how far does it get before it stalls? | Kept functions, new ground per round, landmarks and causes of stalling |
-| [08 · Search without repeats](experiment-08.md) | Built, merging is safe through cost 13, not frozen | If Axio builds on only one version of each thing it finds, does the same effort get further? | Functions lost to wrong merges, depth reached and landmarks |
+| [08 · Search without repeats](experiment-08.md) | Frozen, merging is safe through cost 13 | If Axio builds on only one version of each thing it finds, does the same effort get further? | Functions lost to wrong merges, depth reached and landmarks |
 
 ## One example across the roadmap
 
