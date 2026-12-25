@@ -63,7 +63,7 @@ It ranked multiplication 547th. Once truncated subtraction is kept, a great many
 - **Choosing well may need more than one step of lookahead.**
 - **Good blocks are scarce in what the search produces.** Fewer than one candidate in ten helps at all in round 1, and about one in forty in round 2.
 
-The last point suggests a different route. Of the 60,000 definitions in round 1, only 1,096 give a distinct function that uses all its inputs. Most of the budget goes to repeats. If the search called only one definition of each function it had already found, the same budget could reach much deeper, and every rule would have better candidates. The risk is that two functions can agree on the grid and differ elsewhere, so merging them could lose something.
+The last point suggests a different route. Of the 60,000 definitions in round 1, only 1,096 give a distinct function that uses all its inputs. Most of the budget goes to repeats. If the search called only one definition of each function it had already found, the same budget could reach much deeper, and every rule would have better candidates. The risk is that two functions can agree on the grid and differ elsewhere, so merging them could lose something. [Experiment 08](experiment-08.md) proposes a test.
 
 ## Rerun it
 
