@@ -63,6 +63,8 @@ All finished before any outcome was read. A second full run matched byte for byt
 
 ## Next decision
 
+[The study](experiment-09-study.md) proposed below has been run. No measure held up well enough to test.
+
 Three things are now established for this language.
 
 1. Removing repeats goes further by itself, but each step deeper costs several times more.

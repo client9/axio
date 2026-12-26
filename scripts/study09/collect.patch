@@ -1,0 +1,291 @@
+--- a/experiments/experiment09/climb.rs
++++ b/experiments/experiment09/climb.rs
+@@ -14,6 +14,8 @@
+     pub keep: usize,
+     pub candidates: usize,
+     pub tests: Tests,
++    /// Study the candidates after this round, write a table and stop.
++    pub study: Option<(usize, String)>,
+ }
+ 
+ pub enum Rule {
+@@ -22,14 +24,14 @@
+     Hand(&'static [&'static str]),
+ }
+ 
+-type Key = (usize, u128);
++pub type Key = (usize, u128);
+ 
+-struct Known {
+-    id: FuncId,
+-    cost: usize,
+-    work: u64,
++pub struct Known {
++    pub id: FuncId,
++    pub cost: usize,
++    pub work: u64,
+     order: usize,
+-    outputs: Outputs,
++    pub outputs: Outputs,
+ }
+ 
+ pub struct Kept {
+@@ -142,6 +144,11 @@
+         let mut list: Vec<_> = known.iter().filter(|(k, _)| !used.contains(*k)).collect();
+         list.sort_unstable_by_key(|(_, k)| (k.cost, k.order));
+         list.truncate(s.candidates);
++        if let Some((_, out)) = s.study.as_ref().filter(|x| x.0 == round) {
++            let had: Vec<bool> = hits.iter().map(Option::is_some).collect();
++            crate::study::study(&store, &ids, &known, &list, &found, &had, s, out)?;
++            break;
++        }
+         let mut picks: Vec<(usize, &'static str)> = vec![];
+         match rule {
+             Rule::Random(_) => {
+@@ -203,7 +210,7 @@
+ }
+ 
+ /// The part of a wide grid through the small one.
+-fn small(outputs: &Outputs, arity: usize, t: &Tests) -> Outputs {
++pub fn small(outputs: &Outputs, arity: usize, t: &Tests) -> Outputs {
+     let inputs = tuples(arity, t.wide);
+     let inside = |p: &Vec<u64>| p.iter().all(|&x| x <= t.grid);
+     inputs
+--- a/experiments/experiment09/main.rs
++++ b/experiments/experiment09/main.rs
+@@ -7,6 +7,7 @@
+ #[path = "../experiment07/search.rs"]
+ mod old;
+ mod search;
++mod study;
+ #[cfg(test)]
+ mod tests;
+ mod values;
+@@ -173,7 +174,7 @@
+         effort,
+         keep: 2,
+         candidates: 2_000,
+-        tests: settings(),
++        tests: settings(), study: None,
+     }
+ }
+ 
+@@ -383,6 +384,13 @@
+     match args.as_slice() {
+         ["safety", effort] => safety(effort.parse()?, true),
+         ["safety", effort, "unfixed"] => safety(effort.parse()?, false),
++        ["study", rule, round, out] => {
++            let rule = if *rule == "hand" { Rule::Hand(HAND) } else { Rule::Random(rule.parse()?) };
++            let clock = Instant::now();
++            climb(&rule, &Settings { study: Some((round.parse()?, out.to_string())), ..plan(EFFORT) })?;
++            println!("{:.1}s", clock.elapsed().as_secs_f32());
++            Ok(())
++        }
+         ["run", out] => run(Path::new(out)),
+         ["calibrate", effort] => calibrate(effort.parse()?),
+         _ => Err("usage: experiment09 run OUT | safety EFFORT [unfixed] | calibrate EFFORT".into()),
+--- a/experiments/experiment09/observer.rs
++++ b/experiments/experiment09/observer.rs
+@@ -110,7 +110,7 @@
+             }
+             if possible(p, outputs, self.wide) {
+                 let id = a.define(d)?;
+-                if p.confirms(a, id, p.check_max(CHECKS), FUEL) {
++                if p.confirms(a, id, p.check_max(CHECKS), std::env::var("LFUEL").map_or(FUEL, |v| v.parse().unwrap())) {
+                     *slot = Some(Hit {
+                         cost: t.cost,
+                         text: standalone(a, id)?,
+--- a/experiments/experiment09/search.rs
++++ b/experiments/experiment09/search.rs
+@@ -111,6 +111,9 @@
+     at: usize,
+ }
+ 
++/// Set when many searches run side by side, so each uses one thread.
++pub static SERIAL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
+ /// Run jobs on several threads. Results keep the order of the jobs.
+ pub fn parallel<T: Send>(jobs: usize, work: impl Fn(usize) -> T + Sync) -> Vec<T> {
+     let next = AtomicUsize::new(0);
+@@ -138,6 +141,9 @@
+ 
+ /// `parallel` over single items, in blocks.
+ fn each<A: Sync, T: Send>(items: &[A], work: impl Fn(&A) -> T + Sync) -> Vec<T> {
++    if SERIAL.load(Ordering::Relaxed) {
++        return items.iter().map(work).collect();
++    }
+     let blocks: Vec<_> = items.chunks(256).collect();
+     let all = parallel(blocks.len(), |b| {
+         blocks[b].iter().map(&work).collect::<Vec<_>>()
+--- a/experiments/experiment09/study.rs
++++ b/experiments/experiment09/study.rs
+@@ -0,0 +1,169 @@
++//! Exploratory. For every candidate of one round: name-free measures, and what
++//! keeping it leads to. Payoffs use the reference list and are only a yardstick.
++use crate::climb::{small, Key, Known, Settings};
++use crate::landmarks::Group;
++use crate::observer::{everything, Observer};
++use crate::old::uses_all_inputs;
++use crate::search::{digest, parallel, Fail, Limits, Mode, Outputs, Search, Tests, SERIAL};
++use axio::{Arena, Definition, Expr, ExprId, FuncId};
++use std::collections::{HashMap, HashSet};
++use std::fmt::Write;
++use std::sync::atomic::Ordering;
++
++pub const TRIAL: usize = 60_000;
++const PAIRED: usize = 200;
++const PARTNERS: usize = 5;
++
++/// A constant plus fixed multiples of the inputs, away from zero.
++fn straight(o: &[u64], arity: usize) -> bool {
++    let o: Vec<i128> = o.iter().map(|&v| i128::from(v)).collect();
++    if arity == 1 {
++        return (2..5).all(|i| o[i + 1] - o[i] == o[2] - o[1]);
++    }
++    let (a, dx, dy) = (o[7], o[13] - o[7], o[8] - o[7]);
++    (1..6).all(|x| (1..6).all(|y| o[x * 6 + y] == a + dx * (x as i128 - 1) + dy * (y as i128 - 1)))
++}
++
++fn called(a: &Arena, e: ExprId, out: &mut HashSet<FuncId>) {
++    match a.expr(e) {
++        Expr::Zero | Expr::Var(_) => {}
++        Expr::Succ(x) => called(a, *x, out),
++        Expr::Call(f, args) => {
++            out.insert(*f);
++            args.iter().for_each(|&x| called(a, x, out));
++        }
++    }
++}
++
++/// How many of five simple laws hold on 0-5.
++fn laws(o: &[u64], arity: usize) -> usize {
++    if arity == 1 {
++        return 0;
++    }
++    let f = |x: usize, y: usize| o[x * 6 + y] as usize;
++    let all = |t: &dyn Fn(usize, usize) -> bool| (0..6).all(|x| (0..6).all(|y| t(x, y)));
++    let small = |x: usize, y: usize| (f(x, y) < 6).then(|| f(x, y));
++    let associative = (0..6).all(|x| {
++        all(&|y, z| match (small(x, y), small(y, z)) {
++            (Some(l), Some(r)) => f(l, z) == f(x, r),
++            _ => true,
++        })
++    });
++    usize::from(all(&|x, y| f(x, y) == f(y, x)))
++        + usize::from(associative)
++        + usize::from((0..6).any(|e| (0..6).all(|x| f(x, e) == x || f(e, x) == x)))
++        + usize::from((0..6).any(|z| (0..6).all(|x| f(x, z) == z || f(z, x) == z)))
++        + usize::from((0..6).all(|x| f(x, x) == x))
++}
++
++struct Reached {
++    key: u64,
++    new: bool,
++    drop: usize,
++    copies: usize,
++    straight: bool,
++}
++
++pub fn study(store: &Arena, ids: &[FuncId], known: &HashMap<Key, Known>, list: &[(&Key, &Known)], round: &Search, had: &[bool], s: &Settings, out: &str) -> Result<(), Fail> {
++    SERIAL.store(true, Ordering::Relaxed);
++    let trial = |with: &[FuncId]| -> (Search, u64) {
++        let mut o = Observer::new(s.tests.wide);
++        let tests = Tests { remember: true, ..s.tests.clone() };
++        let limits = Limits { effort: TRIAL, cost: usize::MAX };
++        let t = Search::run(Mode::Full, limits, tests, (store, with), &mut o).unwrap();
++        let hits = o.hits.iter().zip(everything()).zip(had).enumerate();
++        let bits = hits.filter(|(i, ((h, p), had))| h.is_some() && !**had && p.group != Group::Helper && *i < crate::landmarks::PANEL.len());
++        (t, bits.map(|(i, _)| 1u64 << i).sum())
++    };
++    let control = trial(ids).1;
++    // Uses of each function in this round's distinct functions.
++    let mut uses: HashMap<FuncId, usize> = HashMap::new();
++    for e in round.found.values() {
++        let mut set = HashSet::new();
++        match round.arena.definition(e.id) {
++            Definition::Direct { body, .. } => called(&round.arena, body, &mut set),
++            Definition::Recursive { base, step, .. } => {
++                called(&round.arena, base, &mut set);
++                called(&round.arena, step, &mut set);
++            }
++        }
++        set.into_iter().for_each(|f| *uses.entry(f).or_default() += 1);
++    }
++    let one = |i: usize| {
++        let mut with = ids.to_vec();
++        with.push(list[i].1.id);
++        let (t, bits) = trial(&with);
++        let mut reached = vec![];
++        for (key, o) in &t.remembered {
++            let o: Outputs = small(o, key.0, &s.tests);
++            if !uses_all_inputs(&o, key.0, s.tests.grid) {
++                continue;
++            }
++            let old = known.get(key);
++            let cost = t.found[key].cost;
++            let drop = old.map_or(0, |k| k.cost.saturating_sub(cost));
++            if old.is_none() || drop > 0 {
++                reached.push(Reached { key: digest(&[key.0 as u64, key.1 as u64]) as u64, new: old.is_none(), drop, copies: t.copies.get(key).map_or(0, Vec::len), straight: straight(&o, key.0) });
++            }
++        }
++        (reached, bits & !control, t.tally.complete)
++    };
++    if let Ok(step) = std::env::var("SAMPLE") {
++        let step: usize = step.parse()?;
++        let mut times = parallel(list.len() / step, |j| {
++            let c = std::time::Instant::now();
++            one(j * step);
++            (c.elapsed().as_millis(), j * step)
++        });
++        times.sort_unstable();
++        let total: u128 = times.iter().map(|x| x.0).sum();
++        println!("{} trials, mean {} ms, median {}, slowest {:?}", times.len(), total / times.len() as u128, times[times.len() / 2].0, &times[times.len().saturating_sub(5)..]);
++        return Ok(());
++    }
++    let all = parallel(list.len(), one);
++    let mut n: HashMap<u64, u32> = HashMap::new();
++    for r in all.iter().flat_map(|x| &x.0) {
++        *n.entry(r.key).or_default() += 1;
++    }
++    // Pairs: what two blocks reach together that neither reaches alone.
++    let mut partners: Vec<usize> = (0..list.len()).collect();
++    partners.sort_by_key(|&i| (std::cmp::Reverse(all[i].1.count_ones()), i));
++    partners.truncate(PARTNERS);
++    let paired = PAIRED.min(list.len());
++    let jobs: Vec<_> = (0..paired).flat_map(|i| partners.iter().map(move |&p| (i, p))).collect();
++    let pairs = parallel(jobs.len(), |j| {
++        let (i, p) = jobs[j];
++        if i == p {
++            return 0;
++        }
++        let mut with = ids.to_vec();
++        with.extend([list[i].1.id, list[p].1.id]);
++        trial(&with).1 & !control & !all[i].1 & !all[p].1
++    });
++    let mut table = String::from("i\tcost\tarity\tpay\tpair\tdistinct\twork\tcopies\tuses\tlaws\tstraight\tcomplete\tnew\tshorter\tsaved\tnew_rare\tshorter_rare\tnew_bent\tshorter_bent\tnew_copies\tshorter_copies\tsaved_copies\tnames\tdefinition\n");
++    for (i, (key, k)) in list.iter().enumerate() {
++        let (reached, bits, complete) = &all[i];
++        let own = round.found.get(*key).map(|e| e.id);
++        let grid = small(&k.outputs, key.0, &s.tests);
++        let sum = |f: &dyn Fn(&Reached) -> f64| reached.iter().map(f).sum::<f64>();
++        let yes = |b: bool| f64::from(u8::from(b));
++        let rare = |r: &Reached| 1.0 / f64::from(n[&r.key]);
++        let pair = if i < paired { (0..PARTNERS.min(partners.len())).map(|p| pairs[i * partners.len() + p].count_ones()).max().unwrap_or(0).to_string() } else { "-".into() };
++        let names: Vec<_> = everything().enumerate().filter(|(j, _)| bits >> j & 1 == 1).map(|x| x.1.name).collect();
++        let columns = [
++            sum(&|r| yes(r.new)), sum(&|r| yes(r.drop > 0)), sum(&|r| r.drop as f64),
++            sum(&|r| yes(r.new) * rare(r)), sum(&|r| yes(r.drop > 0) * rare(r)),
++            sum(&|r| yes(r.new && !r.straight)), sum(&|r| yes(r.drop > 0 && !r.straight)),
++            sum(&|r| yes(r.new) * r.copies as f64), sum(&|r| yes(r.drop > 0) * r.copies as f64), sum(&|r| (r.drop * r.copies) as f64),
++        ];
++        let distinct = grid.iter().collect::<HashSet<_>>().len();
++        write!(table, "{i}\t{}\t{}\t{}\t{pair}\t{distinct}\t{}\t{}\t{}\t{}\t{}\t{complete}", k.cost, key.0, bits.count_ones(), k.work, round.copies.get(*key).map_or(0, Vec::len), own.and_then(|f| uses.get(&f)).unwrap_or(&0), laws(&grid, key.0), u8::from(straight(&grid, key.0)))?;
++        for c in columns {
++            write!(table, "\t{c:.4}")?;
++        }
++        writeln!(table, "\t{}\t{}", names.join(","), crate::old::standalone(store, k.id)?)?;
++    }
++    std::fs::write(out, table)?;
++    println!("control {}, partners {partners:?}", control.count_ones());
++    Ok(())
++}
